@@ -15,7 +15,7 @@ from pydantic import BaseModel
 
 from annolabel.modules import png
 from annolabel.modules.batch import snapshot
-from annolabel.modules.files import publish, write_json, write_text
+from annolabel.modules.files import publish, shown, write_json, write_text
 from annolabel.modules.parallel import parallel
 from annolabel.modules.plate import (
     Figure,
@@ -239,7 +239,7 @@ def write_bundle(
     if destination.exists() or destination.is_symlink():
         raise InputError(
             "OUTPUT_EXISTS",
-            f"Output directory already exists: {str(destination)!r}.",
+            f"Output directory already exists: {shown(destination)}.",
             "Pass a new directory with --output; the existing directory was not replaced.",
         )
     if regions is not None and len({r.key for r in regions}) != len(regions):
@@ -445,7 +445,7 @@ def write_bundle(
         if destination.exists() or destination.is_symlink():
             raise InputError(
                 "OUTPUT_EXISTS",
-                f"Output directory appeared while writing: {str(destination)!r}.",
+                f"Output directory appeared while writing: {shown(destination)}.",
                 "Pass a new directory with --output; the existing directory was not replaced.",
             )
         publish(temporary, destination)

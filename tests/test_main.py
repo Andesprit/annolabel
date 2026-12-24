@@ -116,9 +116,9 @@ def test_all_command_errors_share_plain_json_contract(
     if arguments[0] == "polygon":
         assert "--points" in output.err and "line 1" in output.err
     if "--categories" in arguments:
-        assert str(categories) in output.err and "JSON array" in output.err
+        assert str(categories) in error["error"] and "JSON array" in output.err
     if arguments[0] == "task-status":
-        assert str(categories) in output.err and "task.json" in output.err
+        assert str(categories) in error["error"] and "task.json" in output.err
     assert not Path(str(source) + ".labels.json").exists()
 
 

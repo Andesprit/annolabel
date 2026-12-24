@@ -7,7 +7,7 @@ from pathlib import Path
 from annolabel.core.annolabel import AnnoLabel
 from annolabel.core.collection import largest, open_labeled
 from annolabel.modules import png
-from annolabel.modules.files import publish, write_json, write_whole
+from annolabel.modules.files import publish, shown, write_json, write_whole
 from annolabel.modules.parallel import parallel
 from annolabel.modules.plate import SHEET, contact_sheet, figures, label_colors, plate
 from annolabel.modules.validation import InputError
@@ -31,7 +31,7 @@ def make_plates(source: str, output: str, *, title: str | None = None, force: bo
         if not kit.document.annotations:
             raise InputError(
                 "NO_ANNOTATIONS",
-                f"{str(kit.path)!r} has no labels yet.",
+                f"{shown(kit.path)} has no labels yet.",
                 "Label it first with annolabel task and annolabel submit.",
             )
         kit.check_output(destination)
@@ -41,7 +41,7 @@ def make_plates(source: str, output: str, *, title: str | None = None, force: bo
     if destination.exists():
         raise InputError(
             "OUTPUT_EXISTS",
-            f"Output directory already exists: {str(destination)!r}.",
+            f"Output directory already exists: {shown(destination)}.",
             "Pass a new directory with --output; the existing directory was not replaced.",
         )
     root = Path(source).expanduser().resolve()

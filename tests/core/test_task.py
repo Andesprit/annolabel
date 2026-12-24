@@ -9,6 +9,7 @@ from PIL import Image, ImageOps
 
 from annolabel.core.annolabel import AnnoLabel
 from annolabel.core.task import Task, TaskError, start_task
+from annolabel.modules.files import quote
 from tests.helpers import cli, save
 
 CONTEXT = {"guide", "submission", "next"}
@@ -176,7 +177,7 @@ def test_folder_status_tracks_progress_corrections_and_export(source: Path, tmp_
     assert complete["status"] == "complete"
     assert complete["totals"] == {"images": 3, "saved": 3, "pending": 0}
     assert complete["next_task"] is None
-    assert complete["next"] == f"annolabel export {folder} --output NEW_DATASET"
+    assert complete["next"] == f"annolabel export {quote(str(folder))} --output NEW_DATASET"
     exported = cli("export", folder, "-o", tmp_path / "dataset")
     assert exported["images"] == exported["objects"] == 3
 
@@ -491,7 +492,7 @@ def test_working_copy_handoff_retains_state_and_isolates_edits(
     schema = json.loads((Path(initial["task"]).parent / "schema.json").read_text())
     assert set(schema["properties"]) == {"classifications", "objects"}
     working = Path(initial["submission"])
-    assert initial["next"].endswith(f"--file {working}.") and "Read" in initial["next"]
+    assert initial["next"].endswith(f"--file {quote(str(working))}.") and "Read" in initial["next"]
     copy = json.loads(working.read_text())
     assert copy == {
         "classifications": [{"label": "shapes", "note": None}],
@@ -526,7 +527,7 @@ def test_working_copy_handoff_retains_state_and_isolates_edits(
     last = cli("submit", first["task"], "--file", first["submission"])
     assert last["passes_left"] == 0 and last["changes"]["changed"] == []
     assert "annolabel submit" not in last["next"] and "stop labeling" in last["next"]
-    assert last["next"].endswith(f"annolabel export '{source}' --output NEW_DATASET.")
+    assert last["next"].endswith(f"annolabel export {quote(str(source))} --output NEW_DATASET.")
 
 
 @pytest.mark.parametrize(

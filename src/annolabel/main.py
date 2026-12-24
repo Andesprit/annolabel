@@ -5,7 +5,6 @@ import difflib
 import errno
 import json
 import sys
-from shlex import quote
 
 # Heavier modules load inside each command, so help and version answer at once.
 
@@ -296,14 +295,17 @@ def _parser() -> argparse.ArgumentParser:
 
 def _payload(args: argparse.Namespace) -> str:
     from annolabel.core.inputs import parse_json, read_text
+    from annolabel.modules.files import shown
 
     text = sys.stdin.read() if args.file == "-" else read_text(args.file, "--file")
-    source = "--file - (stdin)" if args.file == "-" else f"--file {args.file!r}"
+    source = "--file - (stdin)" if args.file == "-" else f"--file {shown(args.file)}"
     parse_json(text, source)
     return text
 
 
 def _recovery(args: argparse.Namespace) -> str:
+    from annolabel.modules.files import quote
+
     image = quote(getattr(args, "image", getattr(args, "source", "IMAGE")))
     info = f"Run annolabel info {image}"
     return {
@@ -333,6 +335,7 @@ def _recovery(args: argparse.Namespace) -> str:
 def _failure(error: OSError | ValueError, args: argparse.Namespace | None) -> dict:
     from pydantic import ValidationError
 
+    from annolabel.modules.files import shown
     from annolabel.modules.validation import InputError, validation_details
     from annolabel.services.images.base import UnreadableImage
 
@@ -355,7 +358,7 @@ def _failure(error: OSError | ValueError, args: argparse.Namespace | None) -> di
     source = getattr(args, "image", getattr(args, "source", getattr(args, "task", "input")))
     if isinstance(error, ValidationError):
         return {
-            "error": f"Invalid {args.command} input for {source!r}.",
+            "error": f"Invalid {args.command} input for {shown(source)}.",
             "code": "VALIDATION_ERROR",
             "recovery": recovery,
             "details": validation_details(error),
@@ -363,7 +366,7 @@ def _failure(error: OSError | ValueError, args: argparse.Namespace | None) -> di
     if isinstance(error, FileExistsError):
         path = error.filename or getattr(args, "output", "output")
         return {
-            "error": f"Output already exists: {path!r}.",
+            "error": f"Output already exists: {shown(path)}.",
             "code": "OUTPUT_EXISTS",
             "recovery": "Pass a new --output path; use --force only when replacing an existing preview or mask.",
         }
@@ -373,12 +376,12 @@ def _failure(error: OSError | ValueError, args: argparse.Namespace | None) -> di
             str(error) if error.errno is None else "file is unavailable or is not a readable image"
         )
         return {
-            "error": f"Cannot access {path!r}: {reason}.",
+            "error": f"Cannot access {shown(path)}: {reason}.",
             "code": "IO_ERROR",
-            "recovery": f"Check that {path!r} exists and is readable/writable as needed. {recovery}",
+            "recovery": f"Check that {shown(path)} exists and is readable/writable as needed. {recovery}",
         }
     return {
-        "error": f"{args.command} for {source!r}: {error}",
+        "error": f"{args.command} for {shown(source)}: {error}",
         "code": "VALIDATION_ERROR",
         "recovery": recovery,
     }
@@ -475,6 +478,7 @@ def _run_single(args: argparse.Namespace) -> dict:
     """Run one of the small commands that read or change a single annotation."""
     from annolabel.core.annolabel import AnnoLabel
     from annolabel.core.inputs import parse_json, read_text
+    from annolabel.modules.files import shown
 
     kit = AnnoLabel(args.image)
     if args.command == "info":
@@ -498,7 +502,7 @@ def _run_single(args: argparse.Namespace) -> dict:
         points = [args.xyxy[:2], args.xyxy[2:]]
     elif args.command == "polygon" and args.points_file:
         points = parse_json(
-            read_text(args.points_file, "--points-file"), f"--points-file {args.points_file!r}"
+            read_text(args.points_file, "--points-file"), f"--points-file {shown(args.points_file)}"
         )
     elif args.command == "polygon":
         points = parse_json(args.points, "--points")

@@ -4,13 +4,22 @@ from pathlib import Path
 
 import pytest
 
-from annolabel.modules.files import decode
+from annolabel.modules.files import decode, quote, shown
 from tests.helpers import cli
 
 
 @pytest.mark.parametrize("encoding", ["utf-8", "utf-8-sig", "utf-16"])
 def test_text_written_by_any_editor_is_read(encoding: str) -> None:
     assert decode("Blätter, 叶子".encode(encoding)) == "Blätter, 叶子"
+
+
+def test_windows_paths_can_be_copied_and_run(monkeypatch) -> None:
+    path = r"C:\Users\Ana\my photos"
+    assert shown(path) == rf"'{path}'"
+    monkeypatch.setattr("annolabel.modules.files.os.name", "nt")
+    windows = quote(path)
+    monkeypatch.undo()
+    assert windows == f'"{path}"'
 
 
 @pytest.mark.skipif(os.name == "nt", reason="POSIX permissions")

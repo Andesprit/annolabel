@@ -12,7 +12,7 @@ class UnreadableImage(OSError, ValueError):
     """A picture file that cannot be used, with the reason and a way out."""
 
     def __init__(self, path: Path, reason: str, recovery: str) -> None:
-        super().__init__(f"Cannot read the picture {str(path)!r}: {reason}.")
+        super().__init__(f"Cannot read the picture '{path}': {reason}.")
         self.path, self.reason, self.recovery = path, reason, recovery
 
 

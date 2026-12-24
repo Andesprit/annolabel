@@ -9,6 +9,7 @@ from pydantic import TypeAdapter, ValidationError
 from annolabel.core.annolabel import AnnoLabel
 from annolabel.core.inputs import parse_json, read_categories, read_model, read_text
 from annolabel.modules.batch import batch_document, check_packet, parse_snapshot
+from annolabel.modules.files import shown
 from annolabel.modules.validation import InputError, validation_details
 from annolabel.modules.views import write_bundle
 from annolabel.schemas.workflow import Packet, Region, Rules
@@ -34,7 +35,7 @@ class Workflow(AnnoLabel):
             except ValueError as error:
                 raise InputError(
                     "VALIDATION_ERROR",
-                    f"Invalid --packet file {path!r}: {error}",
+                    f"Invalid --packet file {shown(path)}: {error}",
                     "Pass the packet.json returned by prepare, task, or the latest review for this image.",
                 ) from None
         return packet
@@ -71,13 +72,13 @@ class Workflow(AnnoLabel):
         packet = self._packet(packet_path)
         selected = None
         if regions:
-            data = parse_json(read_text(regions, "--regions"), f"--regions file {regions!r}")
+            data = parse_json(read_text(regions, "--regions"), f"--regions file {shown(regions)}")
             try:
                 selected = TypeAdapter(list[Region]).validate_python(data)
             except ValidationError as error:
                 raise InputError(
                     "VALIDATION_ERROR",
-                    f"Invalid --regions file {regions!r}.",
+                    f"Invalid --regions file {shown(regions)}.",
                     "Supply --regions as a JSON array of {key, box:[x1,y1,x2,y2]} objects in source pixels.",
                     validation_details(error),
                 ) from None

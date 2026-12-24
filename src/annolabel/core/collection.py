@@ -1,10 +1,10 @@
 """Open one image or every image of a folder, for commands that look at whole sets."""
 
 from pathlib import Path
-from shlex import quote
 
 from annolabel.core.annolabel import AnnoLabel
 from annolabel.modules.discovery import IMAGE_SUFFIXES, discover_images
+from annolabel.modules.files import quote, shown
 from annolabel.modules.parallel import parallel
 from annolabel.modules.validation import InputError
 from annolabel.services.images.base import ImageServiceBase, UnreadableImage
@@ -21,8 +21,8 @@ def labeled_sources(folder: Path) -> list[Path]:
         if not image.exists():
             raise InputError(
                 "IMAGE_MISSING",
-                f"The labels {str(sidecar)!r} have no image beside them.",
-                f"Put {image.name!r} back in that folder, or move the labels file away.",
+                f"The labels {shown(sidecar)} have no image beside them.",
+                f"Put {shown(image.name)} back in that folder, or move the labels file away.",
             )
         found[image.resolve()] = None
     return list(found)
@@ -43,7 +43,7 @@ def open_labeled(source: str, *, image_service: ImageServiceBase | None = None) 
     if not sources:
         raise InputError(
             "NO_ANNOTATIONS",
-            f"No annotation sidecars found in input directory {str(path)!r}.",
+            f"No annotation sidecars found in input directory {shown(path)}.",
             f"Label the images first: annolabel task {quote(str(path))} --output NEW_TASKS, then "
             "annolabel submit NEW_TASKS/tasks.json --file ANNOTATIONS_JSON.",
         )
@@ -74,7 +74,7 @@ def open_all(source: str) -> tuple[Path, list[AnnoLabel], list[dict]]:
     if not images:
         raise InputError(
             "NO_IMAGES",
-            f"No images found in {str(path)!r}.",
+            f"No images found in {shown(path)}.",
             "Pass a folder with images ending in " + ", ".join(sorted(IMAGE_SUFFIXES)) + ".",
         )
 

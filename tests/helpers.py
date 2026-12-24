@@ -16,7 +16,7 @@ def cli(*args: object, success: bool = True, stdin: str | None = None) -> dict:
     """
     result = subprocess.run(
         [sys.executable, "-m", "annolabel.main", *map(str, args)],
-        text=True,
+        encoding="utf-8",
         input=stdin,
         capture_output=True,
     )

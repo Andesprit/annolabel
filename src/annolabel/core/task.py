@@ -6,7 +6,6 @@ import json
 import shutil
 import unicodedata
 from pathlib import Path
-from shlex import quote
 from uuid import uuid4
 
 from PIL import Image
@@ -19,7 +18,7 @@ from annolabel.core.inputs import parse_json, read_model, read_text
 from annolabel.core.workflow import Workflow
 from annolabel.modules.batch import batch_document, parse_snapshot, revision, snapshot
 from annolabel.modules.discovery import IMAGE_SUFFIXES, discover_images
-from annolabel.modules.files import decode, write_json, write_text
+from annolabel.modules.files import decode, quote, shown, write_json, write_text
 from annolabel.modules.parallel import parallel
 from annolabel.modules.validation import InputError, validation_details
 from annolabel.modules.views import short_guide
@@ -138,14 +137,14 @@ def _start_folder(
     if output_path.exists() or output_path.is_symlink():
         raise InputError(
             "OUTPUT_EXISTS",
-            f"Output directory already exists: {str(output_path)!r}.",
+            f"Output directory already exists: {shown(output_path)}.",
             "Pass a new directory with --output; the existing directory was not replaced.",
         )
     images = discover_images(source_path, output_path.resolve())
     if not images:
         raise InputError(
             "NO_IMAGES",
-            f"No source images found in input directory {str(source_path)!r}.",
+            f"No source images found in input directory {shown(source_path)}.",
             "Pass a folder containing source images (supported extensions: "
             + ", ".join(sorted(IMAGE_SUFFIXES))
             + "); generated AnnoLabel bundles are excluded. Retry annolabel task FOLDER --output NEW_DIR.",
@@ -255,7 +254,7 @@ def _folder_next(current: dict, index: str) -> str:
 
 def _folder_index(path: str) -> FolderTaskIndex | None:
     try:
-        data = parse_json(read_text(path, "task handle"), f"task handle {path!r}")
+        data = parse_json(read_text(path, "task handle"), f"task handle {shown(path)}")
     except InputError:
         # Non-index inputs retain the existing per-image task diagnostics.
         return None
@@ -289,7 +288,7 @@ def submit_task(
     status = _folder_status(path, index)
     raise TaskError(
         "IMAGE_TASK_REQUIRED",
-        f"{path!r} is a folder task, but the file has the labels of one image.",
+        f"{shown(path)} is a folder task, but the file has the labels of one image.",
         'Send {"images": {"photo.jpg": {"classifications": [], "objects": []}}} to label many '
         f"images at once, or run annolabel task-status {quote(path)} and use a per-image task "
         "handle. " + status["next"],
@@ -424,15 +423,15 @@ def _folder_status(path: str, index: FolderTaskIndex) -> dict:
             if task.handle.image != entry.image:
                 raise TaskError(
                     "TASK_CONFLICT",
-                    f"Folder entry {entry.image!r} points to a task for {task.handle.image!r}.",
-                    f"Restore the matching per-image handle in {path!r} and rerun task-status.",
+                    f"Folder entry {shown(entry.image)} points to a task for {shown(task.handle.image)}.",
+                    f"Restore the matching per-image handle in {shown(path)} and rerun task-status.",
                 )
             current = task.status()
             if not Path(current["view"]).is_file():
                 raise TaskError(
                     "IO_ERROR",
-                    f"Task view is unavailable: {current['view']!r}.",
-                    f"Restore the view {current['view']!r}, then run annolabel task-status {quote(path)}.",
+                    f"Task view is unavailable: {shown(current['view'])}.",
+                    f"Restore the view {shown(current['view'])}, then run annolabel task-status {quote(path)}.",
                 )
             if pending is None and current["status"] != "saved":
                 pending = current
@@ -450,14 +449,14 @@ def _folder_status(path: str, index: FolderTaskIndex) -> dict:
                     failure["details"] = error.details
             else:
                 failure = {
-                    "error": f"Cannot read checkpoint for task {entry.task!r}.",
+                    "error": f"Cannot read checkpoint for task {shown(entry.task)}.",
                     "code": "IO_ERROR" if isinstance(error, OSError) else "VALIDATION_ERROR",
-                    "recovery": f"Restore checkpoint files for {entry.task!r}, then run "
+                    "recovery": f"Restore checkpoint files for {shown(entry.task)}, then run "
                     f"annolabel task-status {quote(path)}; do not reconstruct revisions.",
                 }
                 if isinstance(error, OSError):
                     failure["error"] += (
-                        f" File {error.filename or entry.task!r}: {error.strerror or 'unavailable'}."
+                        f" File {shown(error.filename or entry.task)}: {error.strerror or 'unavailable'}."
                     )
                 elif isinstance(error, ValidationError):
                     failure["details"] = validation_details(error)

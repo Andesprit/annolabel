@@ -5,7 +5,6 @@ import json
 import os
 import webbrowser
 from pathlib import Path
-from shlex import quote
 
 from pydantic import ValidationError
 
@@ -16,7 +15,7 @@ from annolabel.core.inputs import parse_json, read_text
 from annolabel.modules.batch import batch_document, snapshot
 from annolabel.modules.checked import join, kept, object_key
 from annolabel.modules.doubt import Look, look, rank
-from annolabel.modules.files import write_whole
+from annolabel.modules.files import quote, shown, write_whole
 from annolabel.modules.page import build, picture, picture_size
 from annolabel.modules.parallel import parallel
 from annolabel.modules.plate import figures
@@ -62,7 +61,7 @@ def make_page(source: str, output: str | None = None, *, open_page: bool = False
     if destination.exists() and MARKER not in _head(destination):
         raise InputError(
             "OUTPUT_EXISTS",
-            f"{str(destination)!r} exists and is not a review page.",
+            f"{shown(destination)} exists and is not a review page.",
             "Pass another --output path; the file was not replaced.",
         )
     root, kits, left_out = open_all(source)
@@ -171,13 +170,13 @@ def apply_fixes(path: str) -> dict:
     :param path: File saved by a review page.
     :returns: Number of images changed, and the images that could not be fixed with the reason.
     """
-    data = parse_json(read_text(path, "fixes"), f"fixes file {path!r}")
+    data = parse_json(read_text(path, "fixes"), f"fixes file {shown(path)}")
     try:
         fixes = Fixes.model_validate(data)
     except ValidationError as error:
         raise InputError(
             "VALIDATION_ERROR",
-            f"{path!r} is not a fixes file from a review page.",
+            f"{shown(path)} is not a fixes file from a review page.",
             "Pass the annolabel-fixes file that the page saved in your downloads folder.",
             validation_details(error),
         ) from None

@@ -5,7 +5,7 @@ import tempfile
 from pathlib import Path
 from xml.sax.saxutils import quoteattr
 
-from annolabel.modules.files import publish, write_json, write_text
+from annolabel.modules.files import publish, shown, write_json, write_text
 from annolabel.modules.plate import label_colors
 from annolabel.modules.validation import InputError
 from annolabel.schemas.annotations import Annotation, Document
@@ -42,7 +42,7 @@ def export_labelstudio(items: list[tuple[Path, Document]], output: str, document
     if destination.exists() or destination.is_symlink():
         raise InputError(
             "OUTPUT_EXISTS",
-            f"Output directory already exists: {str(destination)!r}.",
+            f"Output directory already exists: {shown(destination)}.",
             "Pass a new directory with --output; the existing directory was not replaced.",
         )
     root = Path(document_root).expanduser().resolve()

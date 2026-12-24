@@ -3,13 +3,12 @@
 import json
 import shutil
 from pathlib import Path
-from shlex import quote
 
 from annolabel.core.check import check
 from annolabel.core.page import make_page
 from annolabel.core.plate import make_plates
 from annolabel.core.task import start_task, submit_task
-from annolabel.modules.files import write_text
+from annolabel.modules.files import quote, shown, write_text
 from annolabel.modules.parallel import parallel
 from annolabel.modules.sample import sample
 from annolabel.modules.validation import InputError
@@ -47,7 +46,7 @@ def make_demo(output: str, *, open_page: bool = False) -> dict:
     except FileExistsError:
         raise InputError(
             "OUTPUT_EXISTS",
-            f"{str(root)!r} already exists.",
+            f"{shown(root)} already exists.",
             f"Pass a new directory: annolabel demo {quote(str(root) + '-2')}",
         ) from None
     try:

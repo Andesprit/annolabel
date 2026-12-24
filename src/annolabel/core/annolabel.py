@@ -12,7 +12,7 @@ from annolabel.core.inputs import read_model
 from annolabel.modules import png
 from annolabel.modules.batch import snapshot
 from annolabel.modules.checked import undone
-from annolabel.modules.files import shared_mode, write_whole
+from annolabel.modules.files import shared_mode, shown, write_whole
 from annolabel.modules.images import polygon_mask, render
 from annolabel.modules.plate import figures
 from annolabel.modules.validation import InputError
@@ -28,17 +28,17 @@ def _changed_source(path: Path, saved: ImageInfo, found: ImageInfo) -> InputErro
     if saved.sha256 == found.sha256 and saved.file != found.file:
         return InputError(
             "SOURCE_RENAMED",
-            f"The image differs from its annotation sidecar: it is named {found.file!r}, but the "
-            f"labels were saved for {saved.file!r}. The pixels are the same.",
-            f"Rename both files back to {saved.file!r} and {saved.file + '.labels.json'!r}, "
-            f'or change "file" to {found.file!r} in {str(path) + ".labels.json"!r}.',
+            f"The image differs from its annotation sidecar: it is named {shown(found.file)}, but the "
+            f"labels were saved for {shown(saved.file)}. The pixels are the same.",
+            f"Rename both files back to {shown(saved.file)} and {shown(saved.file + '.labels.json')}, "
+            f'or change "file" to {shown(found.file)} in {shown(str(path) + ".labels.json")}.',
         )
     return InputError(
         "SOURCE_CHANGED",
-        f"The image {str(path)!r} differs from its annotation sidecar: it was edited or replaced "
+        f"The image {shown(path)} differs from its annotation sidecar: it was edited or replaced "
         f"after labeling (labels are for {saved.width} x {saved.height}, "
         f"the image is {found.width} x {found.height}).",
-        f"Restore the original image, or move {str(path) + '.labels.json'!r} away to start again.",
+        f"Restore the original image, or move {shown(str(path) + '.labels.json')} away to start again.",
     )
 
 

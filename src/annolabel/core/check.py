@@ -2,13 +2,13 @@
 
 from collections import Counter
 from pathlib import Path
-from shlex import quote
 
 from PIL import Image
 
 from annolabel.core.annolabel import AnnoLabel
 from annolabel.core.collection import largest, open_labeled
 from annolabel.modules.checks import Finding, check_geometry, check_pixels, check_set
+from annolabel.modules.files import quote, shown
 from annolabel.modules.parallel import parallel
 from annolabel.modules.plate import figures
 from annolabel.modules.validation import InputError
@@ -80,7 +80,7 @@ def check(source: str) -> dict:
         image = quote(str(kits[0].path))
         raise InputError(
             "NO_ANNOTATIONS",
-            f"{str(kits[0].path)!r} has no labels to check yet.",
+            f"{shown(kits[0].path)} has no labels to check yet.",
             f"Label it first: annolabel task {image} --output NEW_TASK, then annolabel submit.",
         )
     found = find(kits)

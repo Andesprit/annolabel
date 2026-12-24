@@ -4,6 +4,7 @@ import errno
 import json
 import locale
 import os
+import shlex
 import tempfile
 from functools import lru_cache
 from pathlib import Path
@@ -21,6 +22,17 @@ def decode(data: bytes) -> str:
         if encoding.lower().replace("-", "") == "utf8":
             raise
         return data.decode(encoding)
+
+
+def shown(path: object) -> str:
+    """Quote a path for a message, with single backslashes so it can be copied on Windows."""
+    return repr(str(path)).replace("\\\\", "\\")
+
+
+def quote(text: str) -> str:
+    """Quote one argument of a command that a person or an agent runs next."""
+    # The Windows command prompt knows only double quotes, and no file name can hold one.
+    return f'"{text}"' if os.name == "nt" else shlex.quote(text)
 
 
 def write_text(path: Path, text: str) -> None:

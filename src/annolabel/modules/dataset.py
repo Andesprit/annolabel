@@ -11,7 +11,7 @@ from pathlib import Path
 from PIL import Image
 
 from annolabel.modules import coco, masks, png, voc, yolo
-from annolabel.modules.files import publish, write_json, write_text
+from annolabel.modules.files import publish, shown, write_json, write_text
 from annolabel.modules.metadata import without_metadata
 from annolabel.modules.parallel import parallel
 from annolabel.modules.plate import Figure, figures
@@ -143,7 +143,7 @@ def export_items(
     if destination.exists() or destination.is_symlink():
         raise InputError(
             "OUTPUT_EXISTS",
-            f"Output directory already exists: {str(destination)!r}.",
+            f"Output directory already exists: {shown(destination)}.",
             "Pass a new directory with --output; the existing directory was not replaced.",
         )
     categories, category_ids = _categories(items, categories)
@@ -195,7 +195,7 @@ def export_items(
         if destination.exists() or destination.is_symlink():
             raise InputError(
                 "OUTPUT_EXISTS",
-                f"Output directory appeared while writing: {str(destination)!r}.",
+                f"Output directory appeared while writing: {shown(destination)}.",
                 "Pass a new directory with --output; the existing directory was not replaced.",
             )
         publish(temporary, destination)

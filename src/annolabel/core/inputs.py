@@ -6,7 +6,7 @@ from typing import TypeVar
 
 from pydantic import BaseModel, ValidationError
 
-from annolabel.modules.files import decode
+from annolabel.modules.files import decode, shown
 from annolabel.modules.validation import InputError, validation_details
 from annolabel.schemas.workflow import Rules
 
@@ -20,14 +20,14 @@ def read_text(path: str, option: str) -> str:
     except OSError as error:
         raise InputError(
             "IO_ERROR",
-            f"Cannot read {option} file {path!r}: {error.strerror or 'file unavailable'}.",
-            f"Pass an existing readable file with {option}: {path!r}.",
+            f"Cannot read {option} file {shown(path)}: {error.strerror or 'file unavailable'}.",
+            f"Pass an existing readable file with {option}: {shown(path)}.",
         ) from None
     except UnicodeError:
         raise InputError(
             "VALIDATION_ERROR",
-            f"{option} file {path!r} is not UTF-8 text.",
-            f"Save {path!r} as UTF-8 text and retry {option}.",
+            f"{option} file {shown(path)} is not UTF-8 text.",
+            f"Save {shown(path)} as UTF-8 text and retry {option}.",
         ) from None
 
 
@@ -58,7 +58,7 @@ def read_model(path: str, schema: type[Model], option: str, recovery: str) -> Mo
             data = None
         raise InputError(
             "VALIDATION_ERROR",
-            f"Invalid {option} file {path!r}.",
+            f"Invalid {option} file {shown(path)}.",
             recovery,
             validation_details(error, data),
         ) from None
@@ -66,7 +66,7 @@ def read_model(path: str, schema: type[Model], option: str, recovery: str) -> Mo
 
 def read_categories(path: str) -> list[str]:
     """Use the same category vocabulary rules for tasks, packets and exports."""
-    source = f"--categories file {path!r}"
+    source = f"--categories file {shown(path)}"
     recovery = f'Set {source} to a JSON array of unique nonempty label names, for example ["leaf"].'
     try:
         data = parse_json(read_text(path, "--categories"), source)
