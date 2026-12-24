@@ -2,7 +2,15 @@
 
 MIT-licensed software maintained by [Andesprit](https://github.com/Andesprit). See the [license](https://github.com/Andesprit/annolabel/blob/main/LICENSE), [asset provenance](https://github.com/Andesprit/annolabel/blob/main/ASSETS.md), and [compatibility policy](https://github.com/Andesprit/annolabel/blob/main/docs/compatibility.md).
 
-A local image-labeling CLI for vision-capable agents. The agent inspects your image and chooses scene labels, bounding boxes, and segmentation polygons. AnnoLabel validates and saves annotations, renders review images, and exports **COCO datasets**.
+A local image-labeling CLI for vision-capable agents. The agent inspects your image and chooses scene labels, bounding boxes, and segmentation polygons. AnnoLabel saves them, finds labels that are probably wrong, makes a page where a person fixes them by hand, and exports **COCO, YOLO, Pascal VOC, or masks**.
+
+![Leaves, pebbles and berries with outlines, numbers and a key](https://raw.githubusercontent.com/Andesprit/annolabel/main/docs/images/plate.jpg)
+
+Try it in one minute, with no download and no agent:
+
+```sh
+uvx annolabel demo --open
+```
 
 The PyPI distribution, executable, and Python module are all `annolabel`.
 
@@ -21,6 +29,8 @@ python -m pip install annolabel
 ```
 
 Requires Python 3.11 or later. Runtime dependencies are Pillow and Pydantic. AnnoLabel itself does not call LLMs, download models, or need API keys. Your chosen agent needs an image-viewing tool and shell access, and uses its own model-provider authentication.
+
+**Where your photos go.** AnnoLabel sends nothing anywhere. Your agent is different: to label a photo it has to look at it, and Codex, Claude Code and Gemini look at it on their company's servers. So with such an agent, every photo you give it leaves your computer. For photos that must not leave, use an agent with a local model, or label them by hand on the review page.
 
 Previously published as `andesprit-labelkit`. When upgrading, replace `labelkit` commands and Python imports with `annolabel`; the core facade is now `AnnoLabel` in `annolabel.core.annolabel`. Existing annotation sidecars and task handles remain compatible. Keep active task directories in place.
 
@@ -78,8 +88,21 @@ Invalid submissions preserve the existing annotations. Stale external edits are 
 - Whole-image classification: `annolabel label IMAGE --label CLASS`.
 - Boxes only: create a task with `--geometry boxes` and submit objects with `box` and no polygon.
 - Segmentation: the default requires a polygon per object, with a derived or explicit bounding box.
+- Open curves, such as a liquid level: use `--geometry lines` and submit objects with `line`, a list of ordered points.
 - Restrict object labels: pass `--categories categories.json`, a JSON array such as `["car", "person"]`. Scene labels are independent.
-- Save research instructions: pass `--instructions instructions.txt` when creating a task. Also supply those instructions directly to the agent; the compact response does not repeat them.
+- Save research instructions: pass `--instructions instructions.txt` when creating a task. Also supply those instructions directly to the agent.
+
+## Label a folder, check it, and fix it by hand
+
+```sh
+annolabel task photos/ --output work
+annolabel submit work/tasks.json --file work/submission.json
+annolabel check photos/
+annolabel page photos/ --open
+annolabel fix ~/Downloads/annolabel-fixes-20270101-120000.json
+```
+
+The page is one HTML file. It needs no server and sends nothing anywhere. It asks about the most doubtful labels first and says when it is fine to stop. `annolabel plate photo.jpg --output plate.png` makes a picture with a key, to share.
 
 ## Export for training
 
@@ -89,7 +112,7 @@ annolabel export /data/photo.jpg --output /data/dataset
 annolabel export /data/images --output /data/dataset-all
 ```
 
-COCO is the default and currently the only built-in training format. Export produces:
+COCO is the default. Add `--format yolo`, `yolo-seg`, `voc`, `masks` or `labelstudio` for other formats, and `--val 0.2` to hold out a validation part. A COCO export has:
 
 ```text
 dataset/
@@ -103,7 +126,7 @@ dataset/
 
 Use `images/default/` as your COCO loader's image root. Each object has one record combining its box and optional polygon. COCO boxes use `[x,y,width,height]`; the CLI accepts `[x1,y1,x2,y2]`. Scene classifications and original IDs/notes are preserved separately. Provenance includes original source paths.
 
-Reuse an ordered category vocabulary through `export --categories categories.json` across splits. AnnoLabel does not invent a train/validation split. Folder export skips images without annotation sidecars.
+Reuse an ordered category vocabulary through `export --categories categories.json` across splits. Folder export skips images without annotation sidecars.
 
 ## Give your agent this workflow
 
@@ -117,16 +140,16 @@ models, crop scripts or implementation inspection. Export COCO and report paths
 and remaining uncertainty. Use task-status if a command response is lost.
 ```
 
-Works with Codex, Claude Code, Gemini/Antigravity, or another image-capable agent with shell access. Folder traversal and batching are handled by the calling agent, with one task per image.
+Works with Codex, Claude Code, Gemini/Antigravity, or another image-capable agent with shell access. A folder is one task: the agent fills in one file for all images.
 
 ## More tools and limitations
 
-Run `annolabel COMMAND --help` for any of: `task`, `submit`, `task-status`, `info`, `label`, `box`, `polygon`, `link`, `remove`, `render`, `mask`, `prepare`, `apply`, `review`, and `export`.
+Run `annolabel COMMAND --help` for any of: `demo`, `task`, `submit`, `task-status`, `check`, `page`, `fix`, `plate`, `info`, `label`, `box`, `polygon`, `link`, `remove`, `render`, `mask`, `prepare`, `apply`, `review`, and `export`.
 
 `prepare` / `apply` / `review` support detailed packets and padded crop reviews when more inspection is needed. They use a full revision-aware snapshot instead of the short `submit` contract. Detailed ruler values are original coordinates, not PNG margin positions.
 
 Annotations are stored beside the source as `IMAGE.labels.json`. Output directories must be new. Source images remain unchanged. Task handles contain absolute paths and should stay in place during active work; use COCO exports for portable datasets.
 
-Supports single-frame raster images and simple single-component polygons. No polygon holes, multipart instances, keypoints, video, inference engine, or GUI. Geometry validation does not establish visual accuracy: the agent must review the pixels and report uncertainty.
+Supports single-frame raster images and simple single-component polygons and open lines. No polygon holes, multipart instances, keypoints, video, or inference engine. Geometry validation does not establish visual accuracy: the agent must review the pixels and report uncertainty.
 
 Public source repository: [Andesprit/annolabel](https://github.com/Andesprit/annolabel).

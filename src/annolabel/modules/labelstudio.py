@@ -1,13 +1,13 @@
 """Label Studio tasks with editable pre-annotations that point at the source images."""
 
-import json
-import os
 import shutil
 import tempfile
 from pathlib import Path
 from xml.sax.saxutils import quoteattr
 
-from annolabel.modules.images import COLORS
+from annolabel.modules.files import publish, write_json, write_text
+from annolabel.modules.plate import label_colors
+from annolabel.modules.validation import InputError
 from annolabel.schemas.annotations import Annotation, Document
 
 TAGS = {
@@ -40,7 +40,11 @@ def export_labelstudio(items: list[tuple[Path, Document]], output: str, document
     """
     destination = Path(output).expanduser().absolute()
     if destination.exists() or destination.is_symlink():
-        raise ValueError("export output already exists; choose a new directory")
+        raise InputError(
+            "OUTPUT_EXISTS",
+            f"Output directory already exists: {str(destination)!r}.",
+            "Pass a new directory with --output; the existing directory was not replaced.",
+        )
     root = Path(document_root).expanduser().resolve()
     tasks, labels, classes = [], {k: set() for k in TAGS}, set()
     for source, doc in items:
@@ -73,16 +77,15 @@ def export_labelstudio(items: list[tuple[Path, Document]], output: str, document
                 "predictions": [{"model_version": "annolabel", "result": results}],
             }
         )
-    # Same label-to-color mapping as the AnnoLabel views.
-    ordered = sorted(set().union(*labels.values()))
+    # The same colors as in the AnnoLabel pictures.
+    colors = label_colors([a.label for _, doc in items for a in doc.annotations if a.points])
     lines = ["<View>", '  <Image name="image" value="$image" zoomControl="true"/>']
     for kind, (tag, name, _) in TAGS.items():
         if labels[kind]:
             extra = ' closable="false" pointSize="small"' if kind == "line" else ""
             lines.append(f'  <{tag} name="{name}" toName="image"{extra}>')
             lines += [
-                f"    <Label value={quoteattr(v)} "
-                f'background="{COLORS[ordered.index(v) % len(COLORS)]}"/>'
+                f'    <Label value={quoteattr(v)} background="{colors[v]}"/>'
                 for v in sorted(labels[kind])
             ]
             lines.append(f"  </{tag}>")
@@ -94,9 +97,9 @@ def export_labelstudio(items: list[tuple[Path, Document]], output: str, document
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = Path(tempfile.mkdtemp(prefix=".annolabel-export-", dir=destination.parent))
     try:
-        (temporary / "tasks.json").write_text(json.dumps(tasks, indent=2) + "\n")
-        (temporary / "config.xml").write_text("\n".join(lines) + "\n")
-        os.rename(temporary, destination)
+        write_json(temporary / "tasks.json", tasks)
+        write_text(temporary / "config.xml", "\n".join(lines) + "\n")
+        publish(temporary, destination)
     finally:
         if temporary.exists():
             shutil.rmtree(temporary)

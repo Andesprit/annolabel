@@ -1,6 +1,6 @@
 [project]
 name = "annolabel"
-version = "0.5.1"
+version = "0.6.0"
 description = "Local image annotation primitives for vision-capable agents"
 readme = "docs/PYPI.md"
 requires-python = ">=3.11"

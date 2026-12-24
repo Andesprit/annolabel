@@ -12,16 +12,16 @@ AnnoLabel is beta software using `0.minor.patch` versions. Patch releases preser
 
 JSON clients must tolerate additional fields. Existing documented success fields and error codes are preserved within a minor series. Most operational errors use JSON on stderr and exit code 2; argparse usage errors remain text. Successful commands emit JSON on stdout with exit code 0, except `--help` and `--version`.
 
-Version 2 sidecars are the current annotation format. Version 1 sidecars remain readable; legacy box/polygon pairs may need explicit linking. Task handles preserve absolute paths and require their image, sidecar, and task directory to remain in place. They are not a portable dataset format or a concurrency lock. Export COCO to transfer datasets between machines. Keep a backup before adopting a new minor version.
+Version 2 sidecars are the current annotation format. Versions up to 0.5.1 cannot open a sidecar that contains a line. Version 1 sidecars remain readable; legacy box/polygon pairs may need explicit linking. Task handles preserve absolute paths and require their image, sidecar, and task directory to remain in place. They are not a portable dataset format or a concurrency lock. Export a dataset to move labels between machines. Keep a backup before adopting a new minor version.
 
 The LabelKit-to-AnnoLabel rename preserved saved object identities and task compatibility; see [migration](migration.md). Pin a published version for reproducible research:
 
 ```sh
-uv tool install annolabel==0.5.1
+uv tool install annolabel==0.6.0
 ```
 
 ## Scope and maintenance
 
-Support covers single-frame images, scene labels, boxes, and simple polygons. Holes, multipart instances, video, keypoints, and inference models are outside the current scope. Visual accuracy depends on the agent and data; see [evaluation limitations](../benchmarks/README.md).
+Support covers single-frame images, scene labels, boxes, simple polygons, and open lines. Holes, multipart instances, video, keypoints, and inference models are outside the current scope. Visual accuracy depends on the agent and data; see [evaluation limitations](../benchmarks/README.md).
 
 Maintainers prioritize data preservation, coordinate correctness, COCO interoperability, and concise agent workflows. Open an issue before proposing a new annotation format or integration. Security maintenance is described in [SECURITY.md](../SECURITY.md).

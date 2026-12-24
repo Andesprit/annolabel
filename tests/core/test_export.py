@@ -43,6 +43,7 @@ def test_linked_object_exports_once_and_classification_is_separate(tmp_path: Pat
     output = tmp_path / "dataset"
     result = cli("export", source, "--output", output)
     assert result["format"] == "coco" and result["objects"] == 1 and result["classifications"] == 1
+    assert "warnings" not in result
     coco = read_coco(output)
     assert coco["categories"] == [{"id": 1, "name": "triangle", "supercategory": ""}]
     assert coco["annotations"] == [
@@ -174,12 +175,43 @@ def test_bad_vocabulary_leaves_no_partial_export(tmp_path: Path, vocabulary: obj
     assert not output.exists()
 
 
-def test_empty_images_and_stale_sources(tmp_path: Path) -> None:
+def test_image_without_labels_exports_as_empty_with_warning(tmp_path: Path) -> None:
+    source = source_at(tmp_path / "unlabeled image.png")
+    output = tmp_path / "dataset"
+    result = cli("export", source, "-o", output)
+    assert result["images"] == 1 and result["objects"] == 0
+    assert str(source) in result["warnings"][0]
+    assert not Path(str(source) + ".labels.json").exists()
+
+
+@pytest.mark.parametrize("folder", [False, True])
+@pytest.mark.parametrize("classifications", [[], [{"label": "empty scene"}]])
+def test_zero_object_sidecar_exports_with_warning(
+    tmp_path: Path, folder: bool, classifications: list[dict]
+) -> None:
     source = source_at(tmp_path / "photo.png")
+    task = cli("task", source, "-o", tmp_path / "task")
+    cli(
+        "submit",
+        task["task"],
+        "--file",
+        "-",
+        stdin=json.dumps({"classifications": classifications, "objects": []}),
+    )
+    sidecar = Path(str(source) + ".labels.json")
+    before = sidecar.read_bytes()
     output = tmp_path / "empty"
-    cli("export", source, "-o", output)
+    result = cli("export", tmp_path if folder else source, "-o", output)
+    assert result["objects"] == 0 and result["classifications"] == len(classifications)
+    assert str(source) in result["warnings"][0]
+    assert "zero objects" in result["warnings"][0]
+    assert sidecar.read_bytes() == before
     assert len(read_coco(output)["images"]) == 1
     assert read_coco(output)["annotations"] == []
+
+
+def test_stale_source_is_not_exported(tmp_path: Path) -> None:
+    source = source_at(tmp_path / "photo.png")
     cli("box", source, "--label", "car", "--xyxy", 0, 0, 10, 10)
     Image.new("RGB", (100, 80), "black").save(source)
     cli("export", source, "-o", tmp_path / "stale", success=False)
@@ -189,17 +221,106 @@ def test_empty_images_and_stale_sources(tmp_path: Path) -> None:
 def test_injected_reader_failure_during_export_leaves_no_dataset(
     source: Path, tmp_path: Path
 ) -> None:
+    # A gray picture is always decoded, because its file is not RGB.
+    Image.new("L", (100, 80)).save(source)
+    cli("label", source, "--label", "scene")
     service = create_autospec(ImageServiceBase, instance=True)
-    service.load.side_effect = [
-        LocalImageService().load(source),
-        OSError("source became unavailable"),
-    ]
+    service.identify.return_value = LocalImageService().identify(source)
+    service.load.side_effect = OSError("source became unavailable")
     output = tmp_path / "dataset"
     with pytest.raises(OSError, match="source became unavailable"):
         export_dataset(str(source), str(output), image_service=service)
-    assert service.load.call_count == 2
     assert not output.exists()
     assert not list(tmp_path.glob(".annolabel-export-*"))
+
+
+def labeled_folder(root: Path) -> Path:
+    """Write four images with a box-only and a polygon object; one is a rotated phone photo."""
+    folder = root / "photos"
+    for index in range(4):
+        path = folder / f"p{index}.jpg"
+        path.parent.mkdir(exist_ok=True)
+        exif = Image.Exif()
+        if index == 0:
+            exif[274] = 6
+        Image.new("RGB", (100, 80), (index * 40, 90, 120)).save(path, exif=exif)
+        cli("box", path, "--label", "car", "--xyxy", 10, 20, 50, 60)
+        cli("polygon", path, "--label", 'äpple: "x"', "--points", "[[0,0],[40,0],[0,40]]")
+    return folder
+
+
+def test_yolo_export_values_split_and_original_files(tmp_path: Path) -> None:
+    folder = labeled_folder(tmp_path)
+    output = tmp_path / "yolo"
+    result = cli("export", folder, "-o", output, "--format", "yolo", "--val", 0.25)
+    assert result["splits"] == {"train": 3, "val": 1} and "warnings" not in result
+    images = sorted(p for p in output.rglob("images/*/*"))
+    labels = sorted(p for p in output.rglob("labels/*/*"))
+    assert [p.stem for p in images] == [p.stem for p in labels] and len(images) == 4
+    provenance = json.loads((output / "provenance.json").read_text())
+    for row in provenance["images"]:
+        exported = output / row["exported_file"]
+        if Path(row["source"]).name == "p0.jpg":
+            # Only the rotated photo needs a new file; its numbers use the upright size.
+            assert exported.suffix == ".png"
+            text = next(p for p in labels if p.stem == exported.stem).read_text()
+            assert text.splitlines()[0] == "0 0.375000 0.400000 0.500000 0.400000"
+        else:
+            with Image.open(exported) as copy, Image.open(row["source"]) as source:
+                assert copy.tobytes() == source.tobytes() and not copy.getexif()
+    data = (output / "data.yaml").read_text(encoding="utf-8")
+    assert "val: images/val" in data and '  1: "äpple: \\"x\\""' in data
+    again = tmp_path / "again"
+    cli("export", folder, "-o", again, "--format", "yolo", "--val", 0.25)
+    assert {p.name for p in again.rglob("images/val/*")} == {
+        p.name for p in output.rglob("images/val/*")
+    }
+
+
+def test_yolo_polygons_masks_and_voc(tmp_path: Path) -> None:
+    from xml.etree import ElementTree
+
+    source = labeled_folder(tmp_path) / "p1.jpg"
+    result = cli("export", source, "-o", tmp_path / "seg", "--format", "yolo-seg")
+    assert "1 object has only a box" in result["warnings"][0]
+    lines = (tmp_path / "seg/labels/train/000001.txt").read_text().splitlines()
+    assert lines[0].split()[1:3] == ["0.100000", "0.250000"] and len(lines[0].split()) == 9
+    assert lines[1] == "1 0.000000 0.000000 0.400000 0.000000 0.000000 0.500000"
+    cli("export", source, "-o", tmp_path / "masks", "--format", "masks")
+    with Image.open(tmp_path / "masks/masks/classes/default/000001.png") as mask:
+        assert mask.size == (100, 80)
+        assert [mask.getpixel(p) for p in [(5, 5), (45, 55), (49, 59), (50, 60)]] == [2, 1, 1, 0]
+    with Image.open(tmp_path / "masks/masks/objects/default/000001.png") as mask:
+        assert [mask.getpixel(p) for p in [(5, 5), (45, 55), (90, 70)]] == [2, 1, 0]
+    cli("export", source, "-o", tmp_path / "voc", "--format", "voc")
+    page = ElementTree.parse(tmp_path / "voc/Annotations/000001.xml")
+    box = page.find("object/bndbox")
+    assert [int(box.find(n).text) for n in ["xmin", "ymin", "xmax", "ymax"]] == [11, 21, 50, 60]
+    assert page.findall("object/name")[1].text == 'äpple: "x"'
+
+
+def test_coco_split_keeps_ids_unique_and_bad_share_fails(tmp_path: Path) -> None:
+    folder = labeled_folder(tmp_path)
+    output = tmp_path / "split"
+    cli("export", folder, "-o", output, "--val", 0.5, "--images", "original")
+    train = COCO(str(output / "annotations/instances_train.json"))
+    val = COCO(str(output / "annotations/instances_val.json"))
+    assert len(train.imgs) == len(val.imgs) == 2 and not set(train.anns) & set(val.anns)
+    assert train.cats == val.cats and train.dataset["info"]
+    for name, data in [("train", train), ("val", val)]:
+        for image in data.imgs.values():
+            with Image.open(output / "images" / name / image["file_name"]) as picture:
+                assert picture.size == (image["width"], image["height"])
+    for share in [0, 1, 2]:
+        cli("export", folder, "-o", tmp_path / "bad", "--val", share, success=False)
+    assert not (tmp_path / "bad").exists()
+
+
+def test_labels_without_their_image_are_named(tmp_path: Path) -> None:
+    folder = labeled_folder(tmp_path)
+    (folder / "p2.jpg").unlink()
+    error = cli("export", folder, "-o", tmp_path / "out", success=False)
+    assert error["code"] == "IMAGE_MISSING" and "p2.jpg.labels.json" in error["error"]
 
 
 def test_labelstudio_export_points_at_sources_with_percent_geometry(tmp_path: Path) -> None:
@@ -243,7 +364,7 @@ def test_labelstudio_export_points_at_sources_with_percent_geometry(tmp_path: Pa
     assert [(v["x"], v["y"]) for v in line["vertices"]] == [(10, 50), (50, 50), (90, 55)]
     assert line["closed"] is False and line["vectorlabels"] == ["level"]
     config = Path(result["config"]).read_text()
-    assert '<Label value="level" background="#00a6ff"/>' in config and 'name="line"' in config
+    assert '<Label value="level" background="#f0a500"/>' in config and 'name="line"' in config
     outside = cli(
         "export",
         source,
