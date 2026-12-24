@@ -1,0 +1,1113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="generator" content="AnnoLabel">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- The page works offline and cannot send anything anywhere. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title><!--TITLE--></title>
+<style>
+/*FONTS*/
+:root {
+  --ink: #15181c; --paper: #ffffff; --stage: #eceef0; --soft: #f4f5f6; --muted: #5b626b;
+  --rule: #d9dce0; --field: #858c95; --accent: #15181c; --on-accent: #ffffff; --alert: #a63c06;
+  --space: 16px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #eef0f2; --paper: #17191c; --stage: #0e1012; --soft: #212428; --muted: #a2a9b2;
+    --rule: #33373c; --field: #7b828b; --accent: #eef0f2; --on-accent: #15181c; --alert: #ffa270;
+  }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  display: grid; grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr) 340px;
+  grid-template-areas: "head head" "stage ask" "stage key" "strip key";
+  background: var(--paper); color: var(--ink); font: 400 16px/1.45 Sofia, system-ui, sans-serif;
+}
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; text-align: left; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.muted { color: var(--muted); }
+.button {
+  min-height: 44px; padding: 0 16px; border: 1px solid var(--field); border-radius: 4px;
+  background: var(--paper); white-space: nowrap;
+}
+.button:hover { border-color: var(--ink); }
+.button.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.button:active { transform: scale(.98); }
+
+header {
+  grid-area: head; display: flex; align-items: center; gap: 12px var(--space); flex-wrap: wrap;
+  padding: 14px 20px; min-height: 73px;
+}
+h1 {
+  margin: 0; font-weight: 800; font-size: 30px; line-height: 1.1; letter-spacing: -.01em;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
+}
+.where { flex: 1 1 260px; min-width: 0; display: flex; align-items: baseline; gap: 4px 16px; flex-wrap: wrap; }
+.where p { margin: 0; font-variant-numeric: tabular-nums; }
+.actions { display: flex; gap: 8px; }
+
+#stage {
+  grid-area: stage; position: relative; overflow: hidden; background: var(--stage);
+  touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none;
+}
+#photo { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; pointer-events: none; }
+#overlay { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity 120ms; }
+.peek #overlay { opacity: 0; }
+#overlay path { vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+.edge { fill: none; stroke: #050608; stroke-width: 4.5; }
+.line { fill: none; stroke-width: 2; }
+.hit { fill: transparent; stroke: transparent; stroke-width: 10; pointer-events: all; cursor: pointer; }
+.open .hit { fill: none; stroke-width: 18; pointer-events: stroke; }
+.figure.chosen .edge { stroke-width: 7; }
+.figure.chosen .line { stroke-width: 3.5; }
+.figure.chosen .hit { cursor: move; }
+.figure:hover .line { stroke-width: 3.5; }
+.tag { pointer-events: none; font: 650 14px Sofia, sans-serif; font-stretch: 87.5%; }
+.tag rect { stroke: #fff; stroke-width: 1; }
+.tag .name { fill: #15181c; }
+.tag text { text-anchor: middle; dominant-baseline: central; fill: #15181c; font-variant-numeric: tabular-nums; }
+.tag .word { text-anchor: start; fill: #fff; }
+.handle rect, .handle circle { fill: #fff; stroke: #15181c; stroke-width: 1.5; }
+.handle .grab { fill: transparent; stroke: none; }
+.handle { cursor: grab; }
+.handle.between circle:not(.grab) { fill: #15181c; stroke: #fff; opacity: .75; }
+.draft { fill: none; stroke: #fff; stroke-width: 2; stroke-dasharray: 6 4; }
+.draft-edge { fill: none; stroke: #15181c; stroke-width: 4.5; }
+#hint {
+  position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); max-width: calc(100% - 32px);
+  background: #15181c; color: #fff; padding: 8px 14px; border-radius: 4px; margin: 0; pointer-events: none;
+  opacity: 0; transition: opacity 160ms;
+}
+#hint.on { opacity: 1; }
+
+#ask { grid-area: ask; border-left: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 18px 20px; }
+#ask h2 { font-weight: 800; font-size: 22px; line-height: 1.15; margin: 0 0 8px; }
+#ask p { margin: 0 0 10px; }
+#ask .what { display: flex; align-items: center; gap: 12px; font-size: 18px; }
+#ask .actions { flex-wrap: wrap; }
+#ask .actions + p { margin: 14px 0 0; }
+#ask .count { margin: 0; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+#key { grid-area: key; overflow-y: auto; border-left: 1px solid var(--rule); padding: 0 20px 32px; }
+#key h2 { font-weight: 800; font-size: 18px; margin: 22px 0 6px; }
+#key h2 span { font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
+.finding { padding: 12px 0; border-top: 1px solid var(--rule); }
+.finding p { margin: 0 0 8px; }
+.finding p:first-child { color: var(--alert); font-weight: 800; }
+.finding .actions { flex-wrap: wrap; }
+ol { list-style: none; margin: 0; padding: 0; }
+.row { border-top: 1px solid var(--rule); }
+.row > button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; }
+.row > button:hover .label { text-decoration: underline; text-underline-offset: 3px; }
+.chip {
+  flex: none; min-width: 32px; padding: 0 6px; height: 26px; display: grid; place-items: center;
+  color: #15181c; font-weight: 650; font-stretch: 87.5%; font-variant-numeric: tabular-nums;
+}
+.label { overflow-wrap: anywhere; }
+.doubt { margin-left: auto; color: var(--alert); font-size: 14px; white-space: nowrap; }
+.edit { padding: 4px 0 16px 44px; display: grid; gap: 8px; }
+.edit label, .scenes label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+.edit input, .scenes input {
+  font-size: 16px; color: var(--ink); width: 100%; min-height: 44px; padding: 0 10px;
+  border: 1px solid var(--field); border-radius: 4px; background: var(--paper);
+}
+.known { display: flex; flex-wrap: wrap; gap: 6px; }
+.known button { min-height: 32px; padding: 0 10px; background: var(--soft); border-radius: 4px; }
+.known button:hover { background: var(--rule); }
+.scenes { border-top: 1px solid var(--rule); padding-top: 14px; margin-top: 20px; }
+.help { font-size: 14px; margin-top: 18px; }
+.help button { text-decoration: underline; text-underline-offset: 3px; min-height: 44px; }
+
+#strip {
+  grid-area: strip; display: flex; align-items: flex-start; gap: 8px; overflow-x: auto; padding: 12px 20px;
+  border-top: 1px solid var(--rule); scrollbar-width: thin;
+}
+#strip button { flex: none; width: 92px; font-size: 13px; line-height: 1.3; color: var(--muted); }
+#strip img { display: block; width: 92px; height: 62px; object-fit: cover; margin-bottom: 4px; outline: 1px solid var(--rule); outline-offset: -1px; }
+#strip .name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#strip [aria-current="true"] { color: var(--ink); }
+#strip [aria-current="true"] img { outline: 3px solid var(--ink); outline-offset: 0; }
+#strip b { color: var(--alert); font-weight: 650; }
+
+dialog {
+  width: min(560px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow: auto; padding: 24px 28px 28px;
+  border: 0; border-radius: 6px; background: var(--paper); color: var(--ink);
+}
+dialog::backdrop { background: rgb(10 12 14 / .55); }
+dialog .actions { flex-wrap: wrap; }
+dialog h2 { margin: 0 0 8px; font-weight: 800; font-size: 26px; line-height: 1.15; }
+dialog p { margin: 0 0 14px; max-width: 60ch; }
+dialog code {
+  display: block; font: 14px/1.5 ui-monospace, Menlo, Consolas, monospace; background: var(--soft);
+  padding: 12px; margin-bottom: 14px; border-radius: 4px; overflow-wrap: anywhere; user-select: all;
+}
+dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margin: 0 0 18px; }
+dt { font-weight: 650; } dd { margin: 0; color: var(--muted); }
+
+@media (max-width: 800px) {
+  body {
+    height: auto; min-height: 100%; grid-template: auto 50vh auto auto auto / minmax(0, 1fr);
+    grid-template-areas: "head" "stage" "ask" "strip" "key";
+  }
+  header { padding: 12px 16px; } h1 { font-size: 24px; }
+  header .actions { width: 100%; flex-wrap: wrap; } header .button { flex: 1; text-align: center; }
+  #ask { border-left: 0; padding: 14px 16px; } #ask .button { flex: 1; text-align: center; }
+  #key { border-left: 0; border-top: 1px solid var(--rule); padding: 0 16px 32px; overflow: visible; }
+  #strip { padding: 12px 16px; } .edit { padding-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="where"><h1 id="title"></h1><p id="place" class="muted"></p></div>
+  <div class="actions">
+    <button class="button" id="undo" title="Ctrl or Cmd Z">Undo</button>
+    <button class="button" id="next-doubt" title="N"></button>
+    <button class="button main" id="save"></button>
+  </div>
+</header>
+<main id="stage" aria-label="Picture with numbered objects">
+  <img id="photo" alt="">
+  <svg id="overlay" aria-hidden="true"><g id="shapes"></g><g id="handles"></g><g id="tags"></g><g id="drafts"></g></svg>
+  <p id="hint" role="status"></p>
+</main>
+<section id="ask" aria-label="Check the labels"></section>
+<aside id="key" aria-label="Key"></aside>
+<nav id="strip" aria-label="Pictures"></nav>
+<dialog id="saved" aria-labelledby="saved-title">
+  <h2 id="saved-title">Your work is in a file</h2>
+  <p>The browser saved <b id="saved-name"></b> to your downloads. The labels do not change until you run this in a terminal:</p>
+  <code id="command"></code>
+  <p class="muted">If your browser saves files somewhere else, change the path. You can keep working here and save again: the newest file has everything.</p>
+  <div class="actions"><button class="button main" id="copy">Copy command</button><button class="button" data-close>Back to the pictures</button></div>
+</dialog>
+<dialog id="help" aria-labelledby="help-title">
+  <h2 id="help-title">How to fix labels</h2>
+  <dl>
+    <dt>Drag</dt><dd>Draw a new box</dd>
+    <dt>Click</dt><dd>Choose an object, then drag it or its handles</dd>
+    <dt>Double-click a corner</dt><dd>Take that corner out of an outline</dd>
+    <dt>N</dt><dd>Go to the next thing to look at</dd>
+    <dt>Y</dt><dd>Say that the label in question is right</dd>
+    <dt>Left, Right</dt><dd>Change picture, or move the chosen object</dd>
+    <dt>Enter</dt><dd>Rename the chosen object</dd>
+    <dt>T</dt><dd>Trace an outline, point by point</dd>
+    <dt>Delete</dt><dd>Remove the chosen object</dd>
+    <dt>H</dt><dd>Hold to hide the outlines</dd>
+    <dt>Pinch, + and -</dt><dd>Zoom. Scroll to move, 0 to fit</dd>
+    <dt>Ctrl or Cmd Z</dt><dd>Undo. Add Shift to redo</dd>
+  </dl>
+  <button class="button main" data-close>Close</button>
+</dialog>
+<!--PICTURES-->
+<script>
+"use strict";
+const DATA = /*DATA*/null;
+const $ = (id) => document.getElementById(id);
+const SVG = "http://www.w3.org/2000/svg";
+const stage = $("stage"), photo = $("photo");
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+
+/* ---------- state ---------- */
+const colors = new Map();
+const colorOf = (label) => {
+  if (!colors.has(label)) colors.set(label, DATA.colors[colors.size % DATA.colors.length]);
+  return colors.get(label);
+};
+const round = (v) => Math.round(v * 100) / 100;
+const bounds = (points) => {
+  let [x1, y1] = points[0], [x2, y2] = points[0];
+  for (const [x, y] of points) { x1 = Math.min(x1, x); y1 = Math.min(y1, y); x2 = Math.max(x2, x); y2 = Math.max(y2, y); }
+  return [x1, y1, x2, y2];
+};
+/* The labels exactly as they are: numbers nobody touched keep every digit. */
+const content = (im) => JSON.stringify({
+  classifications: im.scenes.map((s) => ({ label: s.label, note: s.note ?? null })),
+  objects: im.objects.map((o) => ({ key: o.key, label: o.label, box: o.open ? null : o.box, polygon: o.polygon || null, line: o.line || null, note: o.note || null })),
+});
+const core = (o) => JSON.stringify([o.label, o.box, o.polygon || null, o.line || null]);
+/* An open line has no box of its own. The page still keeps its bounds, to show and move it. */
+function ready(o) {
+  o.open = !o.box && !o.polygon;
+  o.box = o.box || bounds(o.polygon || o.line);
+  colorOf(o.label);
+}
+const shape = ({ box, polygon, line }) => structuredClone({ box, polygon, line });
+/* Everything a person can change in one picture. `now` is kept, because a folder can be large. */
+const wrap = (im) => JSON.stringify([content(im), im.findings, [...im.right], [...im.asked]]);
+const answers = (im) => im.text + [...im.right].sort().join("\n");
+function settle(im) {
+  im.text = content(im);
+  const there = new Map(im.objects.map((o) => [o.key, o]));
+  for (const label of im.labels) {
+    const o = there.get(label.key);
+    label.wrong = !o || core(o) !== label.first;
+    label.random = im.asked.has(label.key);
+    const seen = label.wrong || im.right.has(label.key);
+    label.seen = seen ? label.seen || ++clock : 0;
+  }
+}
+let clock = 0;
+/* A random number that stays the same for one label, so a reload asks the same questions. */
+function lot(text) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  h = Math.imul(h ^ h >>> 15, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909);
+  return (h ^ h >>> 16) >>> 0;
+}
+const images = DATA.images.map((im) => {
+  im.objects.forEach(ready);
+  im.undo = []; im.redo = []; im.earlier = []; im.right = new Set(); im.asked = new Set();
+  const done = new Set(im.checked);
+  im.labels = im.objects.map((o, i) => ({ im, key: o.key, first: core(o), doubt: im.doubts[i][0], why: im.doubts[i][1], better: im.doubts[i][2], lot: lot(im.name + "\n" + im.sha + "\n" + o.key), seen: 0 })).filter((x) => !done.has(x.key));
+  settle(im);
+  im.start = im.text; im.file = answers(im);
+  return im;
+});
+const labels = images.flatMap((im) => im.labels);
+const total = images.reduce((n, im) => n + im.objects.length, 0);
+let at = 0, chosen = null, view = { z: 1, x: 0, y: 0 }, lastLabel = "", trace = null, space = false;
+const now = () => images[at];
+const pick = () => now().objects.find((o) => o.key === chosen) || null;
+const changed = (im) => im.text !== im.start;
+const unsaved = () => images.filter((im) => answers(im) !== im.file);
+const doubts = () => images.reduce((n, im) => n + im.findings.length, 0);
+const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
+
+/* Work in progress survives a closed tab. Every picture has its own draft, so two tabs, a new
+   page or a changed folder never mix them up. */
+const draftName = (im) => "annolabel:" + im.sha.slice(0, 16) + ":" + im.path;
+const waiting = new Set();
+let draftTimer = 0, warned = false;
+function keepDraft(im) {
+  waiting.add(im);
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(writeDrafts, 150);
+}
+function writeDrafts() {
+  clearTimeout(draftTimer);
+  for (const im of waiting) {
+    const draft = { base: im.revision, now: wrap(im), start: im.start, earlier: im.earlier, file: im.file, older: im.older, undo: im.undo.slice(-30) };
+    try {
+      if (!im.touched) localStorage.removeItem(draftName(im));
+      else {
+        try { localStorage.setItem(draftName(im), JSON.stringify(draft)); }
+        catch { localStorage.setItem(draftName(im), JSON.stringify({ ...draft, undo: [] })); }
+      }
+    } catch {
+      if (!warned) say("This browser cannot keep your work for later. Save before you close the page.");
+      warned = true;
+    }
+  }
+  waiting.clear();
+}
+addEventListener("pagehide", writeDrafts);
+document.addEventListener("visibilitychange", () => { if (document.hidden) writeDrafts(); });
+function restore(im, text) {
+  const [labelsText, findings, right, asked] = JSON.parse(text);
+  const saved = JSON.parse(labelsText);
+  im.objects = saved.objects; im.scenes = saved.classifications;
+  im.findings = findings; im.right = new Set(right); im.asked = new Set(asked);
+  im.objects.forEach(ready);
+  settle(im);
+}
+function readDraft(im, text) {
+  const draft = JSON.parse(text);
+  if (draft.base === im.revision) {
+    restore(im, draft.now);
+    Object.assign(im, { undo: draft.undo, earlier: draft.earlier, file: draft.file, older: draft.older, touched: true });
+    return;
+  }
+  /* The labels were saved again since. If they are what this page saved, go on from there. */
+  const [mine] = JSON.parse(draft.now);
+  if (mine === im.start || mine === draft.start) { localStorage.removeItem(draftName(im)); return; }
+  if (draft.earlier.includes(im.start)) {
+    im.undo.push(wrap(im));
+    restore(im, JSON.stringify([mine, im.findings, [], []]));
+    im.touched = true;
+  } else im.older = mine;
+}
+function readDrafts() {
+  for (const im of images) {
+    try { const text = localStorage.getItem(draftName(im)); if (text) readDraft(im, text); } catch { /* start fresh */ }
+  }
+  if (unsaved().length) say("Your work from last time is back.");
+}
+/* The same page in another tab: take over what the person did there. */
+addEventListener("storage", (e) => {
+  const im = e.newValue && images.find((x) => draftName(x) === e.key);
+  if (!im) return;
+  const draft = JSON.parse(e.newValue);
+  if (draft.base !== im.revision || waiting.has(im)) return;
+  land();
+  restore(im, draft.now);
+  Object.assign(im, { undo: draft.undo, earlier: draft.earlier, file: draft.file, touched: true });
+  if (!pick()) chosen = null;
+  draw();
+});
+
+/* A shape that was pushed over the edge of the picture can fall together. The labels have to
+   stay valid, or the whole picture could not be saved. */
+function repair(im, before) {
+  let boxes = 0, gone = 0;
+  im.objects = im.objects.filter((o) => {
+    if (before.get(o.key) === core(o)) return true;
+    o.box = o.box.map(round);
+    if (o.line) {
+      const seen = new Set();
+      const points = o.line.map((p) => p.map(round)).filter((p) => !seen.has(String(p)) && seen.add(String(p)));
+      if (points.length > 1) o.line = points; else { delete o.line; if (o.open) { gone++; return false; } }
+      if (o.open) { o.box = bounds(points); return true; }
+    }
+    if (o.polygon) {
+      const points = o.polygon.map((p) => p.map(round)).filter((p, i, all) => { const q = all.at(i - 1); return p[0] !== q[0] || p[1] !== q[1]; });
+      const size = points.reduce((sum, p, i) => sum + points.at(i - 1)[0] * p[1] - p[0] * points.at(i - 1)[1], 0);
+      if (points.length > 2 && size && !crosses(points)) { o.polygon = points; const b = bounds(points); o.box = o.box.map((v, i) => i < 2 ? Math.min(v, b[i]) : Math.max(v, b[i])); }
+      else { o.polygon = null; boxes++; }
+    }
+    if (o.box[2] > o.box[0] && o.box[3] > o.box[1]) return true;
+    gone++;
+    return false;
+  });
+  if (gone) return `${plural(gone, "object")} fell outside the picture and ${gone === 1 ? "is" : "are"} removed. Undo brings ${gone === 1 ? "it" : "them"} back.`;
+  return boxes ? `${plural(boxes, "outline")} broke at the edge and became a box. Undo brings the outline back.` : "";
+}
+/* Every edit goes through here, so every edit can be undone. */
+function edit(change) {
+  land();
+  const im = now();
+  const before = wrap(im), shapes = new Map(im.objects.map((o) => [o.key, core(o)]));
+  change(im);
+  const problem = repair(im, shapes);
+  im.findings = im.findings.filter((f) => f.objects.some((k) => im.objects.some((o) => o.key === k)));
+  if (wrap(im) === before) { draw(); return; }
+  im.undo.push(before); im.redo = []; im.touched = true;
+  settle(im); keepDraft(im); draw();
+  if (problem) say(problem);
+}
+function step(from, to) {
+  land();
+  const im = now();
+  if (!im[from].length) return;
+  im[to].push(wrap(im));
+  restore(im, im[from].pop());
+  im.touched = true;
+  if (!pick()) chosen = null;
+  keepDraft(im); draw();
+}
+
+/* ---------- when to stop ---------- */
+/* Half of the looks go to the most doubtful labels, to find mistakes. The other half are picked
+   at random from what is left, and only those say how good the rest is. */
+const ENOUGH = 20, GOAL = 0.02;
+/* `list` holds {doubt, lot, seen, wrong, random}; the lot is a fixed random number per label. */
+function nextLook(list) {
+  const open = list.filter((x) => !x.seen);
+  if (!open.length) return null;
+  const doubtful = list.filter((x) => x.seen && !x.random), random = list.filter((x) => x.random && x.seen);
+  const last = doubtful.length ? doubtful.reduce((a, b) => (b.seen > a.seen ? b : a)) : null;
+  /* While the doubtful ones are really wrong, stay with them. */
+  const lead = !last || last.wrong || doubtful.length <= random.length;
+  if (lead) return { item: open.reduce((a, b) => (b.doubt > a.doubt ? b : a)), random: false };
+  return { item: open.reduce((a, b) => (b.lot < a.lot ? b : a)), random: true };
+}
+/* Largest share of wrong labels that still gives this few mistakes one time in ten. */
+function worstShare(looked, wrong) {
+  let low = 0, high = 1;
+  for (let i = 0; i < 40; i++) {
+    const p = (low + high) / 2;
+    let term = (1 - p) ** looked, sum = term;
+    for (let k = 1; k <= wrong; k++) { term *= (looked - k + 1) / k * p / (1 - p); sum += term; }
+    if (sum > .1) low = p; else high = p;
+  }
+  return high;
+}
+function guess(looked, wrong, rest, total) {
+  if (!rest) return { left: 0, most: 0, stop: true, known: true };
+  const left = (wrong + .5) / (looked + 1) * rest, most = Math.min(rest, Math.ceil(worstShare(looked, wrong) * rest));
+  return { left: Math.round(left), most, known: looked >= ENOUGH, stop: looked >= ENOUGH && left <= Math.max(1, GOAL * total) };
+}
+
+/* ---------- is this one right ---------- */
+let ask = null, beyond = false;
+const random = () => labels.filter((x) => x.random && x.seen);
+function standing() {
+  const picked = random(), rest = labels.filter((x) => !x.seen).length;
+  const looked = picked.length + DATA.sample.looked, wrong = picked.filter((x) => x.wrong).length + DATA.sample.wrong;
+  return { ...guess(looked, wrong, rest, total), looked, rest, seen: total - rest };
+}
+function askNext() {
+  /* Say once that it is fine to stop. Who wants to look at more is not asked again. */
+  const { stop } = standing();
+  if (!stop) beyond = false;
+  if (stop && !beyond) { ask = null; fit(); choose(null); return; }
+  const next = nextLook(labels);
+  ask = next?.item ?? null;
+  if (!next) { draw(); return; }
+  if (next.random && !ask.random) { ask.im.asked.add(ask.key); ask.im.touched = true; settle(ask.im); keepDraft(ask.im); }
+  go(images.indexOf(ask.im), ask.key);
+  focus(pick());
+}
+/* Show the object large, with enough around it to judge it. */
+function focus(o) {
+  if (!o) return;
+  const w = stage.clientWidth, h = stage.clientHeight;
+  fit();
+  const z = Math.min(w * .42 / (o.box[2] - o.box[0]), h * .42 / (o.box[3] - o.box[1]), Math.max(view.fit * 12, 8));
+  if (z > view.fit * 1.15) {
+    view.z = z; view.x = w / 2 - (o.box[0] + o.box[2]) / 2 * z; view.y = h / 2 - (o.box[1] + o.box[3]) / 2 * z;
+    hold();
+  }
+  paint();
+}
+function sayRight() {
+  if (!ask || ask.im !== now()) return;
+  const { key, seen } = ask;
+  if (!seen) edit((im) => im.right.add(key));
+  askNext();
+}
+function drawAsk() {
+  const box = $("ask"), st = labels.length ? standing() : null;
+  box.hidden = !total;
+  if (box.hidden) return;
+  const button = (text, run, main = false) => { const b = el("button", { className: "button" + (main ? " main" : ""), textContent: text }); b.onclick = run; return b; };
+  const open = st ? st.rest : 0, seen = total - open;
+  const progress = `You looked at ${seen} of ${plural(total, "label")}.`;
+  const parts = [], here = ask && ask.im === now();
+  const left = st && (st.known ? `We expect about ${st.left} wrong ${st.left === 1 ? "one" : "ones"} in the other ${open}. Nine times out of ten it is not more than ${st.most}.` : open > 2 * ENOUGH ? `After about ${2 * (ENOUGH - st.looked)} more it can say how good the rest is.` : "");
+  if (!open) {
+    parts.push(el("h2", { textContent: "You looked at every label" }), el("p", { textContent: "Nothing is left to check. Objects that nobody drew are not counted." }));
+  } else if (here && !ask.seen) {
+    const o = ask.im.objects.find((x) => x.key === ask.key);
+    const chip = el("span", { className: "chip", textContent: o.number });
+    chip.style.background = colorOf(o.label);
+    parts.push(el("h2", { textContent: "Is this right?" }), el("p", { className: "what" }, chip, el("span", { className: "label", textContent: o.label })),
+      el("p", { textContent: ask.random ? "Picked at random, to learn how good the rest is." : ask.why || "Nothing looks odd here." }));
+    const yes = button("It is right", sayRight, true); yes.title = "Y"; yes.id = "yes";
+    const other = !ask.random && ask.better;
+    parts.push(el("div", { className: "actions" }, yes, ...(other ? [button(`It is ${other}`, () => { const { key } = ask; edit((im) => { im.objects.find((x) => x.key === key).label = other; }); askNext(); })] : []), button("Remove it", () => { chosen = ask.key; removeChosen(); })));
+    parts.push(el("p", { className: "muted", textContent: "If not, fix the shape on the picture or the name in the list." }));
+    parts.push(el("p", { className: "count", textContent: `${progress} ${left}` }));
+  } else {
+    const stop = st.stop;
+    const title = stop ? "It is fine to stop" : here ? "Fixed" : seen ? "Keep looking" : "Check the labels";
+    parts.push(el("h2", { textContent: title }));
+    if (seen) parts.push(el("p", { textContent: `${progress} ${left}` }));
+    else parts.push(el("p", { textContent: "The most doubtful ones come first. The page tells you when it is fine to stop." }));
+    if (stop) parts.push(el("p", { className: "muted", textContent: "This counts wrong labels. Objects that nobody drew are not in it." }));
+    parts.push(el("div", { className: "actions" }, button(stop ? "Look at more" : seen || here ? "Next label" : "Start", () => { beyond = stop; askNext(); }, !stop)));
+  }
+  box.replaceChildren(...parts);
+}
+
+/* ---------- geometry ---------- */
+const clampX = (v) => Math.min(Math.max(v, 0), now().width);
+const clampY = (v) => Math.min(Math.max(v, 0), now().height);
+const area = (o) => (o.box[2] - o.box[0]) * (o.box[3] - o.box[1]);
+const outline = (o) => o.polygon || [[o.box[0], o.box[1]], [o.box[2], o.box[1]], [o.box[2], o.box[3]], [o.box[0], o.box[3]]];
+const d = (points, close = true) => "M" + points.map((p) => p[0] + " " + p[1]).join("L") + (close ? "Z" : "");
+function crosses(points) {
+  const side = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  const on = (p, q, r) => Math.min(p[0], q[0]) <= r[0] && r[0] <= Math.max(p[0], q[0]) && Math.min(p[1], q[1]) <= r[1] && r[1] <= Math.max(p[1], q[1]);
+  const n = points.length;
+  for (let i = 0; i < n; i++) for (let j = i + 2; j < n; j++) {
+    if (i === 0 && j === n - 1) continue;
+    const a = points[i], b = points[(i + 1) % n], c = points[j], e = points[(j + 1) % n];
+    const s = side(a, b, c), t = side(a, b, e), u = side(c, e, a), v = side(c, e, b);
+    if ((s * t < 0 && u * v < 0) || (s === 0 && on(a, b, c)) || (t === 0 && on(a, b, e)) || (u === 0 && on(c, e, a)) || (v === 0 && on(c, e, b))) return true;
+  }
+  return false;
+}
+/* Move every corner of an object, and keep box and outline together. */
+function reshape(o, from, fx, fy) {
+  o.box = [fx(from.box[0]), fy(from.box[1]), fx(from.box[2]), fy(from.box[3])];
+  if (from.polygon) o.polygon = from.polygon.map(([x, y]) => [fx(x), fy(y)]);
+  if (from.line) o.line = from.line.map(([x, y]) => [fx(x), fy(y)]);
+}
+
+/* ---------- drawing ---------- */
+const make = (name, attributes = {}, parent = null) => {
+  const node = document.createElementNS(SVG, name);
+  for (const key in attributes) node.setAttribute(key, attributes[key]);
+  if (parent) parent.append(node);
+  return node;
+};
+const el = (name, properties = {}, ...children) => {
+  const node = Object.assign(document.createElement(name), properties);
+  node.append(...children);
+  return node;
+};
+const screen = ([x, y]) => [x * view.z + view.x, y * view.z + view.y];
+const world = (event) => {
+  const r = stage.getBoundingClientRect();
+  return [(event.clientX - r.left - view.x) / view.z, (event.clientY - r.top - view.y) / view.z];
+};
+let frame = 0;
+/* Geometry only: this runs for every pointer move. */
+function paint() {
+  cancelAnimationFrame(frame);
+  frame = requestAnimationFrame(paintNow);
+}
+function paintNow() {
+  const matrix = `matrix(${view.z} 0 0 ${view.z} ${view.x} ${view.y})`;
+  const im = now();
+  photo.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.z * im.width / (photo.naturalWidth || im.width)})`;
+  $("shapes").setAttribute("transform", matrix);
+  $("drafts").setAttribute("transform", matrix);
+  for (const o of im.objects) {
+    if (!o.node) continue;
+    const path = (o.open ? "" : d(outline(o))) + (o.line ? d(o.line, false) : "");
+    if (o.path !== path) { for (const p of o.node.children) p.setAttribute("d", path); o.path = path; }
+    placeTag(o);
+  }
+  placeHandles();
+}
+function placeTag(o) {
+  const [x, y] = screen([o.box[0], o.box[1]]), [, bottom] = screen([o.box[2], o.box[3]]);
+  const top = y - 25 >= 0 ? y - 25 : Math.min(bottom + 4, stage.clientHeight - 22);
+  o.tag.setAttribute("transform", `translate(${Math.round(Math.max(1, x))} ${Math.round(top)})`);
+}
+const HANDLES = [[0, 0], [.5, 0], [1, 0], [1, .5], [1, 1], [.5, 1], [0, 1], [0, .5]];
+function placeHandles() {
+  const o = pick(), group = $("handles");
+  if (!o || trace) { group.replaceChildren(); return; }
+  const spots = HANDLES.map(([hx, hy]) => ({ kind: "size", hx, hy, p: [o.box[0] + (o.box[2] - o.box[0]) * hx, o.box[1] + (o.box[3] - o.box[1]) * hy] }));
+  const points = o.open ? o.line : o.polygon;
+  if (points) {
+    spots.length = 0;
+    points.forEach((p, i) => {
+      const q = points[(i + 1) % points.length], a = screen(p), b = screen(q);
+      if (!(o.open && i === points.length - 1) && Math.hypot(a[0] - b[0], a[1] - b[1]) > 44) spots.push({ kind: "between", i, p: [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2] });
+      spots.push({ kind: "corner", i, p });
+    });
+  }
+  while (group.children.length > spots.length) group.lastChild.remove();
+  spots.forEach((spot, i) => {
+    let node = group.children[i];
+    if (!node || node.dataset.kind !== spot.kind) {
+      const fresh = make("g", { class: "handle " + spot.kind });
+      fresh.dataset.kind = spot.kind;
+      if (spot.kind === "size") make("rect", { x: -5, y: -5, width: 10, height: 10 }, fresh);
+      else make("circle", { r: spot.kind === "corner" ? 4.5 : 3 }, fresh);
+      make("circle", { r: spot.kind === "size" ? 16 : 10, class: "grab" }, fresh);
+      if (node) node.replaceWith(fresh); else group.append(fresh);
+      node = fresh;
+    }
+    node.spot = spot;
+    const [x, y] = screen(spot.p);
+    node.setAttribute("transform", `translate(${x} ${y})`);
+  });
+}
+/* Everything that depends on names, counts or the choice. */
+function draw() {
+  const im = now();
+  const shapes = $("shapes"), tags = $("tags");
+  shapes.replaceChildren(); tags.replaceChildren();
+  im.objects.forEach((o, i) => { o.number = i + 1; });
+  const order = [...im.objects].sort((a, b) => (a.key === chosen) - (b.key === chosen) || area(b) - area(a));
+  for (const o of order) {
+    const color = colorOf(o.label), on = o.key === chosen;
+    o.node = make("g", { class: "figure" + (on ? " chosen" : "") + (o.open ? " open" : "") }, shapes);
+    o.path = null; o.node.key = o.key;
+    make("path", { class: "edge" }, o.node);
+    make("path", { class: "line", stroke: color }, o.node);
+    make("path", { class: "hit" }, o.node);
+    o.tag = make("g", { class: "tag" }, tags);
+    const wide = 14 + 8 * String(o.number).length;
+    const box = make("rect", { width: wide, height: 21, fill: color }, o.tag);
+    make("text", { x: wide / 2, y: 11 }, o.tag).textContent = o.number;
+    if (on) {
+      const word = make("text", { class: "word", x: wide + 7, y: 11 }, o.tag);
+      word.textContent = o.label.length > 32 ? o.label.slice(0, 31) + "…" : o.label;
+      const back = make("rect", { class: "name", x: wide, width: word.getComputedTextLength() + 14, height: 21 });
+      box.after(back);
+    }
+  }
+  drawHead(); drawAsk(); drawKey(); drawStrip(); paintNow();
+}
+function drawHead() {
+  const im = now(), slash = im.name.lastIndexOf("/");
+  $("title").textContent = im.name.slice(slash + 1);
+  $("title").title = im.name;
+  $("place").textContent = `${at + 1} of ${images.length}, ${im.width} x ${im.height}`;
+  $("undo").hidden = !im.undo.length;
+  const n = doubts(), button = $("next-doubt");
+  button.hidden = !n;
+  button.textContent = `${plural(n, "thing", "things")} to look at`;
+  const work = unsaved(), changes = work.filter((x) => changed(x) || x.earlier.length).length;
+  $("save").hidden = !work.length;
+  $("save").textContent = changes ? `Save fixes in ${plural(changes, "picture")}` : "Save what you checked";
+}
+function drawKey() {
+  const im = now(), key = $("key"), focus = document.activeElement?.id, scroll = key.scrollTop;
+  key.replaceChildren();
+  if (im.older) {
+    const box = el("div", { className: "finding" }, el("p", { textContent: "You fixed this picture before, but its labels changed since." }));
+    const mine = el("button", { className: "button", textContent: "Use my fixes" }), theirs = el("button", { className: "button", textContent: "Keep the new labels" });
+    mine.onclick = () => { const old = JSON.parse(im.older); im.older = null; edit((x) => { x.objects = old.objects; x.scenes = old.classifications; }); };
+    theirs.onclick = () => { im.older = null; im.touched = true; keepDraft(im); draw(); };
+    box.append(el("div", { className: "actions" }, mine, theirs));
+    key.append(el("h2", { textContent: "Your older fixes" }), box);
+  }
+  if (im.findings.length) {
+    key.append(el("h2", { textContent: "Look again" }));
+    im.findings.forEach((f) => key.append(findingView(f)));
+  }
+  key.append(el("h2", {}, "Objects ", el("span", { textContent: im.objects.length || "" })));
+  const list = el("ol");
+  for (const o of im.objects) {
+    const chip = el("span", { className: "chip", textContent: o.number });
+    chip.style.background = colorOf(o.label);
+    const button = el("button", { id: "row-" + o.number }, chip, el("span", { className: "label", textContent: o.label }));
+    button.setAttribute("aria-expanded", o.key === chosen);
+    if (im.findings.some((f) => f.action?.do !== "scale" && f.action?.do !== "move" && f.objects.includes(o.key))) button.append(el("span", { className: "doubt", textContent: "look again" }));
+    button.onclick = () => choose(o.key === chosen ? null : o.key, true);
+    const row = el("li", { className: "row" }, button);
+    if (o.key === chosen) row.append(editView(o));
+    list.append(row);
+  }
+  key.append(list);
+  if (!im.objects.length) key.append(el("p", { className: "muted", textContent: "No objects yet. Drag on the picture to draw a box." }));
+  const scenes = el("input", { id: "scenes", value: im.scenes.map((s) => s.label).join("; "), placeholder: "for example: outdoor; night" });
+  scenes.onchange = () => edit((x) => {
+    const names = [...new Set(scenes.value.split(";").map((s) => s.trim()).filter(Boolean))];
+    x.scenes = names.map((label) => x.scenes.find((s) => s.label === label) || { label, note: null });
+  });
+  key.append(el("div", { className: "scenes" }, el("label", {}, "Labels for the whole picture", scenes)));
+  const help = el("button", { textContent: "How to fix labels" });
+  help.onclick = () => $("help").showModal();
+  key.append(el("div", { className: "help" }, help));
+  key.scrollTop = scroll;
+  if (focus) $(focus)?.focus({ preventScroll: true });
+}
+const DO = {
+  scale: () => "Resize all", move: () => "Move all", tighten: () => "Tighten the box",
+  rename: (a) => `Rename to ${a.label}`,
+  remove: (a) => `Remove ${now().objects.find((o) => o.key === a.objects[0])?.number ?? ""}`,
+};
+function findingView(f) {
+  const box = el("div", { className: "finding" }, el("p", { textContent: f.message }));
+  const actions = el("div", { className: "actions" });
+  if (f.action) {
+    const button = el("button", { className: "button", textContent: DO[f.action.do](f.action) });
+    button.onclick = () => applyFinding(f);
+    actions.append(button);
+  } else box.append(el("p", { className: "muted", textContent: f.fix }));
+  const right = el("button", { className: "button", textContent: "It is right" });
+  right.onclick = () => edit((im) => {
+    im.findings = im.findings.filter((x) => x !== f);
+    /* A name that is spelled right says nothing about the outline. */
+    if (f.code !== "SIMILAR_LABEL") for (const key of f.objects) im.right.add(key);
+  });
+  actions.append(right); box.append(actions);
+  box.onpointerenter = () => { for (const k of f.objects) mark(k, true); };
+  box.onpointerleave = () => { for (const k of f.objects) mark(k, false); };
+  return box;
+}
+function mark(key, on) {
+  now().objects.find((o) => o.key === key)?.node?.classList.toggle("chosen", on || key === chosen);
+}
+function applyFinding(f) {
+  const a = f.action, before = now().objects.map(shape);
+  edit((im) => {
+    im.findings = im.findings.filter((x) => x !== f);
+    if (a.do === "remove") im.objects = im.objects.filter((o) => !a.objects.includes(o.key));
+    if (a.do === "rename") for (const o of im.objects) if (a.objects.includes(o.key)) o.label = a.label;
+    if (a.do === "tighten") for (const o of im.objects) if (a.objects.includes(o.key) && o.polygon) o.box = bounds(o.polygon);
+    if (a.do === "scale") for (const o of im.objects) reshape(o, shape(o), (x) => clampX(x * a.x), (y) => clampY(y * a.y));
+    if (a.do === "move") for (const o of im.objects) reshape(o, shape(o), (x) => clampX(x + a.x), (y) => clampY(y + a.y));
+  });
+  if (a.do === "scale" || a.do === "move") glide(before);
+}
+/* All outlines travel to their place together. Until they land, `goal` holds the true shape. */
+let flight = 0;
+function land() {
+  cancelAnimationFrame(flight);
+  for (const o of now().objects) if (o.goal) { Object.assign(o, o.goal); delete o.goal; }
+}
+function glide(before) {
+  if (calm.matches) return;
+  const im = now(), start = performance.now();
+  const between = (a, b, t) => a + (b - a) * t;
+  for (const o of im.objects) o.goal = { box: o.box, polygon: o.polygon, line: o.line };
+  const tick = (time) => {
+    const t = Math.min(1, Math.max(0, time - start) / 420), e = 1 - (1 - t) ** 3;
+    if (t === 1 || im !== now()) { land(); paintNow(); return; }
+    im.objects.forEach((o, i) => {
+      o.box = o.goal.box.map((v, k) => between(before[i].box[k], v, e));
+      for (const kind of ["polygon", "line"]) if (o.goal[kind]) o[kind] = o.goal[kind].map((p, k) => p.map((v, n) => between(before[i][kind][k][n], v, e)));
+    });
+    paintNow();
+    flight = requestAnimationFrame(tick);
+  };
+  tick(start);
+}
+function editView(o) {
+  const name = el("input", { id: "name", value: o.label, autocomplete: "off", spellcheck: false });
+  const rename = (value) => {
+    const label = value.trim();
+    if (label && label !== o.label) { lastLabel = label; edit(() => { o.label = label; }); }
+    else { name.value = o.label; }
+  };
+  name.onchange = () => rename(name.value);
+  name.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); rename(name.value); $("row-" + o.number)?.focus(); e.stopPropagation(); } };
+  const known = el("div", { className: "known" });
+  const suggest = () => {
+    const typed = name.value.trim().toLowerCase();
+    const names = [...colors.keys()].filter((n) => n !== o.label && (typed === o.label.toLowerCase() || n.toLowerCase().includes(typed)));
+    known.replaceChildren(...names.slice(0, 6).map((n) => {
+      const b = el("button", { textContent: n });
+      b.onpointerdown = (e) => e.preventDefault();
+      b.onclick = () => rename(n);
+      return b;
+    }));
+  };
+  name.oninput = suggest; suggest();
+  const note = el("input", { id: "note", value: o.note || "", placeholder: "Anything uncertain" });
+  note.onchange = () => edit(() => { o.note = note.value.trim() || null; });
+  const line = el("button", { className: "button", textContent: o.polygon || o.open ? "Trace again" : "Trace outline" });
+  line.onclick = () => startTrace(o);
+  const remove = el("button", { className: "button", textContent: "Remove" });
+  remove.onclick = removeChosen;
+  return el("div", { className: "edit" }, el("label", {}, "Label", name), known, el("label", {}, "Note", note), el("div", { className: "actions" }, line, remove));
+}
+let stripReady = false;
+function drawStrip() {
+  const strip = $("strip");
+  strip.hidden = images.length < 2;
+  if (strip.hidden) return;
+  if (!stripReady) {
+    images.forEach((im, i) => {
+      const b = el("button", { title: im.name }, el("img", { src: "data:image/jpeg;base64," + im.thumb, alt: "", loading: "lazy", decoding: "async" }), el("span", { className: "name", textContent: im.name.split("/").pop() }), el("span", { className: "count" }));
+      b.onclick = () => go(i);
+      strip.append(b);
+    });
+    stripReady = true;
+  }
+  images.forEach((im, i) => {
+    const b = strip.children[i], count = b.lastChild;
+    b.setAttribute("aria-current", i === at);
+    count.replaceChildren(im.findings.length ? el("b", { textContent: plural(im.findings.length, "thing", "things") + " to check" }) : changed(im) ? "changed" : im.objects.length || im.saved ? plural(im.objects.length, "object") : "no labels");
+  });
+}
+
+/* ---------- moving around ---------- */
+const urls = new Map();
+function pictureUrl(i) {
+  if (!urls.has(i)) {
+    const bytes = Uint8Array.from(atob($("picture-" + i).textContent), (c) => c.charCodeAt(0));
+    urls.set(i, URL.createObjectURL(new Blob([bytes], { type: "image/jpeg" })));
+    if (urls.size > 8) { const [old, url] = [...urls].find(([k]) => k !== i && k !== at); URL.revokeObjectURL(url); urls.delete(old); }
+  }
+  return urls.get(i);
+}
+function go(i, key = null) {
+  if (i < 0 || i >= images.length) return;
+  stopTrace(); land(); $("hint").classList.remove("on");
+  at = i; chosen = key;
+  photo.src = pictureUrl(i);
+  photo.alt = now().name;
+  fit(); draw();
+  $("strip").children[i]?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  photo.decode().then(paintNow, () => {});
+  /* Make the likely next picture ready before the click. */
+  if (i + 1 < images.length) setTimeout(() => { if (at === i) new Image().src = pictureUrl(i + 1); }, 60);
+}
+function fit() {
+  const im = now(), w = stage.clientWidth, h = stage.clientHeight, room = Math.min(28, w * .05);
+  view.z = Math.min((w - 2 * room) / im.width, (h - 2 * room) / im.height);
+  view.x = (w - im.width * view.z) / 2; view.y = (h - im.height * view.z) / 2;
+  view.fit = view.z;
+}
+function zoom(factor, cx = stage.clientWidth / 2, cy = stage.clientHeight / 2) {
+  const z = Math.min(Math.max(view.z * factor, view.fit), Math.max(view.fit * 12, 8));
+  view.x = cx - (cx - view.x) * z / view.z; view.y = cy - (cy - view.y) * z / view.z; view.z = z;
+  if (z === view.fit) fit(); else hold();
+  paint();
+}
+/* Never lose the picture outside the window. */
+function hold() {
+  const im = now(), w = stage.clientWidth, h = stage.clientHeight;
+  view.x = Math.min(w - 60, Math.max(60 - im.width * view.z, view.x));
+  view.y = Math.min(h - 60, Math.max(60 - im.height * view.z, view.y));
+}
+function choose(key, reveal = false) {
+  stopTrace(); chosen = key; draw();
+  const o = pick();
+  if (!o) return;
+  /* On a phone the key is below the picture: scrolling there would pull the picture away. */
+  if (!matchMedia("(max-width: 800px)").matches) $("row-" + o.number)?.scrollIntoView({ block: "nearest" });
+  if (reveal) {
+    const [x, y] = screen([(o.box[0] + o.box[2]) / 2, (o.box[1] + o.box[3]) / 2]);
+    if (x < 0 || y < 0 || x > stage.clientWidth || y > stage.clientHeight) { view.x += stage.clientWidth / 2 - x; view.y += stage.clientHeight / 2 - y; paint(); }
+  }
+}
+let doubt = null;
+function nextDoubt() {
+  const all = images.flatMap((im, i) => im.findings.map((f) => ({ i, f })));
+  if (!all.length) { askNext(); return; }
+  let k = all.findIndex((x) => x.f === doubt);
+  if (k < 0) k = all.findIndex((x) => x.i >= at) - 1;
+  const next = all[(k + 1) % all.length];
+  doubt = next.f;
+  const one = next.f.action?.do === "scale" || next.f.action?.do === "move" ? null : next.f.objects.at(-1);
+  if (next.i !== at) go(next.i, one); else choose(one, true);
+  $("key").scrollTop = 0;
+}
+function removeChosen() {
+  const o = pick();
+  if (!o) return;
+  edit((im) => { im.objects = im.objects.filter((x) => x !== o); chosen = null; });
+  say(`Removed ${o.number}, ${o.label}. Undo brings it back.`);
+}
+let hintTimer = 0;
+function say(text, stay = false) {
+  $("hint").textContent = text; $("hint").classList.add("on");
+  clearTimeout(hintTimer);
+  if (!stay) hintTimer = setTimeout(() => $("hint").classList.remove("on"), 4000);
+}
+
+/* ---------- drawing by hand ---------- */
+function addObject(shape) {
+  const im = now(), used = new Set(im.objects.map((o) => o.key));
+  let n = im.objects.length + 1;
+  while (used.has("object-" + n)) n++;
+  const label = lastLabel || im.objects.at(-1)?.label || [...colors.keys()][0] || "object";
+  edit(() => { im.objects.push({ key: "object-" + n, label, note: null, polygon: null, ...shape }); chosen = "object-" + n; });
+  $("name")?.focus(); $("name")?.select();
+}
+function draft(points, close) {
+  const group = $("drafts");
+  group.replaceChildren();
+  if (points.length > 1) { make("path", { class: "draft-edge", d: d(points, close) }, group); make("path", { class: "draft", d: d(points, close) }, group); }
+}
+function startTrace(o) {
+  trace = { key: o?.key ?? null, points: [], open: o?.open };
+  document.activeElement?.blur(); placeHandles();
+  say(trace.open ? "Click along the line. Click the last point again, or press Enter, to finish." : "Click along the edge. Click the first point again, or press Enter, to finish.", true);
+}
+function stopTrace() {
+  if (!trace) return;
+  trace = null; draft([]); $("hint").classList.remove("on"); placeHandles();
+}
+function endTrace() {
+  const { key, points, open } = trace;
+  if (open) {
+    if (points.length < 2) { say("A line needs at least two points.", true); return; }
+    stopTrace();
+    edit((im) => { const o = im.objects.find((x) => x.key === key); o.line = points; o.box = bounds(points); });
+    return;
+  }
+  if (points.length < 3) { say("An outline needs at least three points.", true); return; }
+  if (crosses(points)) { say("The outline crosses itself. Press Backspace to take back points.", true); return; }
+  stopTrace();
+  if (key) edit((im) => { const o = im.objects.find((x) => x.key === key); o.polygon = points; o.box = bounds(points); });
+  else addObject({ polygon: points, box: bounds(points) });
+}
+/* Close corners overlap under a finger; take the nearest, not the one drawn last. */
+function nearestHandle(e) {
+  const r = stage.getBoundingClientRect(), far = (node) => {
+    const [x, y] = screen(node.spot.p);
+    return Math.hypot(x - e.clientX + r.left, y - e.clientY + r.top) + (node.spot.kind === "between" ? 4 : 0);
+  };
+  return [...$("handles").children].reduce((a, b) => (far(b) < far(a) ? b : a));
+}
+const fingers = new Map();
+let act = null;
+function cancelAct() {
+  if (act?.o) Object.assign(act.o, act.from);
+  act = null; draft([]); paint();
+}
+stage.addEventListener("pointerdown", (e) => {
+  if (e.button > 1) return;
+  land();
+  if (document.activeElement !== document.body) document.activeElement.blur();
+  fingers.set(e.pointerId, [e.clientX, e.clientY]);
+  stage.setPointerCapture(e.pointerId);
+  if (fingers.size === 2) { cancelAct(); act = { kind: "pinch" }; return; }
+  if (fingers.size > 2) return;
+  const p = world(e), handle = e.target.closest?.(".handle") && nearestHandle(e), figure = e.target.closest?.(".figure"), o = pick();
+  if (space || e.button === 1) act = { kind: "pan" };
+  else if (trace) act = { kind: "point" };
+  else if (handle && o) act = { kind: handle.spot.kind, spot: { ...handle.spot }, o };
+  else if (figure && figure.key === chosen) act = { kind: "move", o };
+  else act = { kind: "new", key: figure?.key ?? null };
+  if (act.o) act.from = shape(act.o);
+  act.start = p; act.x = e.clientX; act.y = e.clientY;
+});
+stage.addEventListener("pointermove", (e) => {
+  const last = fingers.get(e.pointerId);
+  if (trace && !last) {
+    const p = world(e);
+    draft([...trace.points, p], false);
+    return;
+  }
+  if (!last || !act) return;
+  if (act.kind === "pinch") {
+    const [a, b] = [...fingers.values()], gap = Math.hypot(a[0] - b[0], a[1] - b[1]), mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    fingers.set(e.pointerId, [e.clientX, e.clientY]);
+    const [c, f] = [...fingers.values()], next = [(c[0] + f[0]) / 2, (c[1] + f[1]) / 2], r = stage.getBoundingClientRect();
+    view.x += next[0] - mid[0]; view.y += next[1] - mid[1];
+    zoom(Math.hypot(c[0] - f[0], c[1] - f[1]) / (gap || 1), next[0] - r.left, next[1] - r.top);
+    return;
+  }
+  fingers.set(e.pointerId, [e.clientX, e.clientY]);
+  if (act.kind === "pan") { view.x += e.clientX - last[0]; view.y += e.clientY - last[1]; hold(); paint(); return; }
+  if (!act.moved && Math.hypot(e.clientX - act.x, e.clientY - act.y) < 4) return;
+  act.moved = true;
+  const p = world(e), { o, from, start, spot } = act;
+  if (act.kind === "new") {
+    const [x, y] = [clampX(p[0]), clampY(p[1])], [a, b] = [clampX(start[0]), clampY(start[1])];
+    act.box = [Math.min(a, x), Math.min(b, y), Math.max(a, x), Math.max(b, y)];
+    draft(outline({ box: act.box }), true);
+  } else if (act.kind === "move") {
+    const im = now();
+    const dx = Math.min(Math.max(p[0] - start[0], -from.box[0]), im.width - from.box[2]);
+    const dy = Math.min(Math.max(p[1] - start[1], -from.box[1]), im.height - from.box[3]);
+    reshape(o, from, (x) => x + dx, (y) => y + dy);
+  } else if (act.kind === "size") {
+    const box = [...from.box];
+    if (spot.hx === 0) box[0] = Math.min(clampX(p[0]), box[2] - 1);
+    if (spot.hx === 1) box[2] = Math.max(clampX(p[0]), box[0] + 1);
+    if (spot.hy === 0) box[1] = Math.min(clampY(p[1]), box[3] - 1);
+    if (spot.hy === 1) box[3] = Math.max(clampY(p[1]), box[1] + 1);
+    o.box = box;
+  } else if (act.kind === "corner" || act.kind === "between") {
+    const kind = o.open ? "line" : "polygon", points = from[kind].map((q) => [...q]), q = [clampX(p[0]), clampY(p[1])];
+    if (act.kind === "between") points.splice(spot.i + 1, 0, q); else points[spot.i] = q;
+    o[kind] = points; o.box = bounds(points);
+  }
+  paint();
+});
+function up(e) {
+  if (!fingers.delete(e.pointerId) || !act) return;
+  if (act.kind === "pinch") { if (!fingers.size) act = null; return; }
+  const done = act; act = null;
+  if (e.type === "pointercancel") { act = done; cancelAct(); return; }
+  if (done.kind === "point") {
+    const p = done.start.map((v, i) => round(i ? clampY(v) : clampX(v))), first = trace.points.at(trace.open ? -1 : 0);
+    if (first && trace.points.length > (trace.open ? 1 : 2) && Math.hypot(...screen(first).map((v, i) => v - screen(p)[i])) < 12) endTrace();
+    else if (!trace.points.some((q) => q[0] === p[0] && q[1] === p[1])) { trace.points.push(p); draft(trace.points, false); }
+    return;
+  }
+  if (done.kind === "new") {
+    draft([]);
+    if (!done.moved) { choose(done.key); return; }
+    const b = done.box;
+    if (b && (b[2] - b[0]) * view.z > 6 && (b[3] - b[1]) * view.z > 6) addObject({ box: b.map(round) });
+    return;
+  }
+  if (!done.o || !done.moved) return;
+  const after = shape(done.o);
+  Object.assign(done.o, done.from);
+  if (after.polygon && crosses(after.polygon)) { say("An outline cannot cross itself, so the corner went back."); draw(); return; }
+  edit(() => Object.assign(done.o, after));
+}
+stage.addEventListener("pointerup", up);
+stage.addEventListener("pointercancel", up);
+/* Pointer capture sends the double click to the stage, so find the corner by position. */
+stage.addEventListener("dblclick", (e) => {
+  const o = pick(), r = stage.getBoundingClientRect();
+  if (!(o?.polygon || o?.open) || trace) return;
+  const kind = o.open ? "line" : "polygon", near = o[kind].findIndex((p) => { const [x, y] = screen(p); return Math.hypot(x - e.clientX + r.left, y - e.clientY + r.top) < 11; });
+  if (near < 0) return;
+  const points = o[kind].filter((_, i) => i !== near);
+  if (points.length < (o.open ? 2 : 3) || (!o.open && crosses(points))) { say("This corner has to stay, or the outline breaks."); return; }
+  edit(() => { o[kind] = points; o.box = bounds(points); });
+});
+stage.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  const r = stage.getBoundingClientRect();
+  if (e.ctrlKey || e.metaKey) zoom(Math.exp(-e.deltaY / 120), e.clientX - r.left, e.clientY - r.top);
+  else if (view.z > view.fit) { view.x -= e.deltaX; view.y -= e.deltaY; hold(); paint(); }
+}, { passive: false });
+
+/* ---------- keys ---------- */
+addEventListener("keydown", (e) => {
+  if (document.querySelector("dialog[open]")) return;
+  const typing = e.target.matches?.("input"), command = e.metaKey || e.ctrlKey, o = pick();
+  if (command && e.key.toLowerCase() === "s") { e.preventDefault(); if (typing) e.target.blur(); save(); return; }
+  if (typing) { if (e.key === "Escape") e.target.blur(); return; }
+  if (command && e.key.toLowerCase() === "z") { e.preventDefault(); stopTrace(); if (e.shiftKey) step("redo", "undo"); else step("undo", "redo"); return; }
+  if (command || e.altKey) return;
+  if (trace) {
+    if (e.key === "Escape") stopTrace();
+    if (e.key === "Enter") { e.preventDefault(); endTrace(); }
+    if (e.key === "Backspace") { e.preventDefault(); trace.points.pop(); draft(trace.points, false); }
+    return;
+  }
+  const arrow = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (arrow) {
+    if (o) {
+      e.preventDefault();
+      const n = e.shiftKey ? 10 : 1, im = now(), from = shape(o);
+      const dx = Math.min(Math.max(arrow[0] * n, -o.box[0]), im.width - o.box[2]), dy = Math.min(Math.max(arrow[1] * n, -o.box[1]), im.height - o.box[3]);
+      edit(() => reshape(o, from, (x) => x + dx, (y) => y + dy));
+    } else if (arrow[0]) { e.preventDefault(); go(at + arrow[0]); }
+    return;
+  }
+  const onButton = e.target.matches?.("button");
+  const keys = {
+    Escape: () => choose(null), Delete: removeChosen, Backspace: removeChosen, n: nextDoubt, y: sayRight, t: () => startTrace(o),
+    "0": () => { fit(); paint(); }, "+": () => zoom(1.4), "=": () => zoom(1.4), "-": () => zoom(1 / 1.4),
+    "?": () => $("help").showModal(), h: () => document.body.classList.add("peek"),
+  };
+  if (!onButton) {
+    keys.Enter = () => { if (o) { $("name").focus(); $("name").select(); } };
+    keys[" "] = () => { space = true; stage.style.cursor = "grab"; };
+  }
+  if (keys[e.key]) { e.preventDefault(); keys[e.key](); }
+});
+addEventListener("keyup", (e) => {
+  if (e.key === "h") document.body.classList.remove("peek");
+  if (e.key === " ") { space = false; stage.style.cursor = ""; }
+});
+addEventListener("blur", () => { document.body.classList.remove("peek"); space = false; stage.style.cursor = ""; });
+
+/* ---------- saving ---------- */
+function save() {
+  if (!unsaved().length) { say("Nothing to save yet."); return; }
+  const list = images.filter((im) => im.earlier.length || changed(im) || im.right.size);
+  const picked = random();
+  const fixes = { version: 1, kind: "annolabel-fixes", source: DATA.source,
+    sample: { looked: DATA.sample.looked + picked.length, wrong: DATA.sample.wrong + picked.filter((x) => x.wrong).length },
+    images: list.map((im) => ({
+      image: im.path, image_sha256: im.sha, base_revision: im.revision, start: im.start, earlier: im.earlier,
+      right: im.labels.filter((x) => x.seen && !x.wrong).map((x) => x.key), ...JSON.parse(im.text),
+    })) };
+  const t = new Date(), two = (n) => String(n).padStart(2, "0");
+  const name = `annolabel-fixes-${t.getFullYear()}${two(t.getMonth() + 1)}${two(t.getDate())}-${two(t.getHours())}${two(t.getMinutes())}${two(t.getSeconds())}.json`;
+  const url = URL.createObjectURL(new Blob([JSON.stringify(fixes, null, 1)], { type: "application/json" }));
+  el("a", { href: url, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  for (const im of list) { im.file = answers(im); if (im.earlier.at(-1) !== im.text) im.earlier.push(im.text); im.touched = true; keepDraft(im); }
+  $("saved-name").textContent = name;
+  $("command").textContent = `annolabel fix ~/Downloads/${name}`;
+  $("copy").textContent = "Copy command";
+  draw(); $("saved").showModal();
+}
+$("save").onclick = save;
+$("next-doubt").onclick = nextDoubt;
+$("undo").onclick = () => step("undo", "redo");
+$("copy").onclick = async () => {
+  try { await navigator.clipboard.writeText($("command").textContent); $("copy").textContent = "Copied"; }
+  catch { getSelection().selectAllChildren($("command")); $("copy").textContent = "Selected, copy it now"; }
+};
+for (const b of document.querySelectorAll("[data-close]")) b.onclick = () => b.closest("dialog").close();
+addEventListener("beforeunload", (e) => { writeDrafts(); if (unsaved().length) e.preventDefault(); });
+new ResizeObserver(() => { const whole = view.z === view.fit; if (whole || !view.fit) fit(); paint(); }).observe(stage);
+
+readDrafts();
+/* Start where help is needed most. */
+const first = images.findIndex((im) => im.findings.length);
+go(first < 0 ? 0 : first);
+document.fonts.ready.then(draw);
+</script>
+</body>
+</html>

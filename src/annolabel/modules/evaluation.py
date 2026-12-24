@@ -1,10 +1,9 @@
 """Deterministic reference comparisons for the repository's small evaluation fixtures."""
 
-from PIL import ImageChops
+from PIL import Image, ImageChops, ImageDraw
 
 from annolabel.modules.batch import snapshot
-from annolabel.modules.images import polygon_mask
-from annolabel.schemas.annotations import Document
+from annolabel.schemas.annotations import Annotation, Document
 
 
 def _box(obj: dict) -> tuple:
@@ -20,6 +19,13 @@ def _iou(a: tuple, b: tuple) -> float:
     )
     union = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - intersection
     return intersection / union
+
+
+def _mask(document: Document, annotation: Annotation) -> Image.Image:
+    # Published scores were made with Pillow's own polygons, one pixel wider than exported masks.
+    mask = Image.new("L", (document.image.width, document.image.height), 0)
+    ImageDraw.Draw(mask).polygon(annotation.points, fill=255)
+    return mask
 
 
 def compare_documents(
@@ -68,7 +74,7 @@ def compare_documents(
                         for x in doc.annotations
                         if x.object_id == obj["key"] and x.kind == "polygon"
                     )
-                    masks.append(polygon_mask(doc, annotation.id))
+                    masks.append(_mask(doc, annotation))
                 intersection = ImageChops.darker(*masks).histogram()[255]
                 union = ImageChops.lighter(*masks).histogram()[255]
                 mask_iou = intersection / union if union else 0.0

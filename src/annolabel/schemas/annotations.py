@@ -27,6 +27,26 @@ def _intersects(a: Point, b: Point, c: Point, d: Point) -> bool:
     )
 
 
+def _crosses_itself(points: list[Point]) -> bool:
+    """Compare only edges whose x ranges overlap, sweeping from left to right."""
+    count = len(points)
+    edges = sorted(
+        (min(a[0], b[0]), max(a[0], b[0]), min(a[1], b[1]), max(a[1], b[1]), i, a, b)
+        for i, (a, b) in enumerate(zip(points, points[1:] + points[:1]))
+    )
+    active: list[tuple] = []
+    for edge in edges:
+        left, _, low, high, i, a, b = edge
+        active = [other for other in active if other[1] >= left]
+        for _, _, other_low, other_high, j, c, d in active:
+            if other_low > high or other_high < low or (i - j) % count in {1, count - 1}:
+                continue
+            if _intersects(a, b, c, d):
+                return True
+        active.append(edge)
+    return False
+
+
 class Annotation(BaseModel):
     """One image label, bounding box, simple polygon, or open point line."""
 
@@ -63,13 +83,8 @@ class Annotation(BaseModel):
             area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(p, p[1:] + p[:1]))
             if area == 0:
                 raise ValueError("polygon must have nonzero area")
-            edges = list(zip(p, p[1:] + p[:1]))
-            for i, (a, b) in enumerate(edges):
-                for j in range(i + 1, len(edges)):
-                    if j == i + 1 or (i == 0 and j == len(edges) - 1):
-                        continue
-                    if _intersects(a, b, *edges[j]):
-                        raise ValueError("polygon must not intersect itself")
+            if _crosses_itself(p):
+                raise ValueError("polygon must not intersect itself")
         return self
 
 

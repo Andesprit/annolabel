@@ -41,3 +41,29 @@ def test_linked_box_must_contain_polygon(document: Document) -> None:
     ]
     with pytest.raises(ValidationError, match="must contain"):
         Document.model_validate(data)
+
+
+def test_fast_crossing_check_agrees_with_comparing_every_pair() -> None:
+    import random
+
+    from annolabel.schemas.annotations import _crosses_itself, _intersects
+
+    def every_pair(p: list) -> bool:
+        n = len(p)
+        return any(
+            _intersects(p[i], p[(i + 1) % n], p[j], p[(j + 1) % n])
+            for i in range(n)
+            for j in range(i + 2, n)
+            if (i, j) != (0, n - 1)
+        )
+
+    rng, seen = random.Random(1), {True: 0, False: 0}
+    for _ in range(4000):
+        # A coarse grid makes touching corners, shared lines and vertical edges common.
+        points = list({(float(rng.randrange(7)), float(rng.randrange(7))) for _ in range(6)})
+        if rng.random() < 0.5:
+            points.sort(key=lambda p: (p[0] - 3) * (p[1] + 1))
+        expected = every_pair(points)
+        assert _crosses_itself(points) == expected, points
+        seen[expected] += 1
+    assert min(seen.values()) > 200
