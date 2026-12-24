@@ -29,7 +29,8 @@ def test_missing_and_non_text_inputs_name_the_option(tmp_path: Path) -> None:
     assert caught.value.code == "IO_ERROR"
     assert str(missing) in str(caught.value) and "--instructions" in caught.value.recovery
     assert "Errno" not in str(caught.value)
-    missing.write_bytes(b"\xff")
+    # Not a letter in UTF-8, and not in the usual Windows encoding either.
+    missing.write_bytes(b"\x81")
     with pytest.raises(InputError, match="UTF-8"):
         read_text(str(missing), "--instructions")
 

@@ -13,6 +13,13 @@ def test_text_written_by_any_editor_is_read(encoding: str) -> None:
     assert decode("Blätter, 叶子".encode(encoding)) == "Blätter, 叶子"
 
 
+def test_text_an_older_version_wrote_on_windows_is_read(monkeypatch) -> None:
+    monkeypatch.setattr("locale.getpreferredencoding", lambda _: "cp1252")
+    assert decode("Blätter".encode("cp1252")) == "Blätter"
+    with pytest.raises(UnicodeDecodeError):
+        decode(b"\x81")
+
+
 def test_windows_paths_can_be_copied_and_run(monkeypatch) -> None:
     path = r"C:\Users\Ana\my photos"
     assert shown(path) == rf"'{path}'"
